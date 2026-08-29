@@ -1,0 +1,192 @@
+# 《遗忘税》叙事事件目录
+# 事件是章节操作写入的事实记录；状态是可被后续读取的持久结果。
+# 成就只能引用此目录中声明的不可逆/可审计事件。
+
+catalog:
+  id: forgotten-tax-story-events
+  schema_version: 1.0.0
+  canon_revision: R1
+  status: Draft
+  event_rules:
+    - "事件 ID 使用 Domain.Action.Object 格式，禁止用台词或本地化文本作为事件。"
+    - "事件应在发生时仅写一次；需要多次记录时使用 session_history/事件参数，不用重复解锁成就。"
+    - "事件不自动等于伦理评价；例如 ForcedUse 必须可记录，但不得成为成就触发。"
+
+chapters:
+  CH00:
+    events:
+      - id: Chapter00.LetterRead
+        purpose: "玩家读取空白家书。"
+        persistent: true
+      - id: Chapter00.FirstCaseConfirmed
+        purpose: "首次征税处理已确认并写入 chapter.ch00.first_case_outcome。"
+        persistent: true
+      - id: Chapter00.HezhiContactEstablished
+        purpose: "与贺枝的接触基础已确认。"
+        persistent: true
+
+  CH01:
+    events:
+      - id: Chapter01.MultiAccountEvidenceConfirmed
+        purpose: "确认火灾案有至少两份不可互换叙述。"
+        persistent: true
+      - id: Chapter01.OptionalMemoryReturned
+        purpose: "归还一段已取得的可选记忆。"
+        persistent: false
+      - id: Chapter01.NoForcedExtractionInScene
+        purpose: "同一可选场景未发生强取。"
+        persistent: false
+      - id: Evidence.CarriedOut
+        purpose: "玩家带离一种 CH01 跨章证物。"
+        persistent: true
+      - id: Compilation.Confirmed
+        purpose: "CH01 编纂框架已确认。"
+        persistent: true
+      - id: Compilation.DetailErased
+        purpose: "CH01 删节细节已确认。"
+        persistent: true
+
+  CH02:
+    events:
+      - id: Chapter02.ReturnListConfirmed
+        purpose: "确认无梦三十一人名单与归航名单路线。"
+        persistent: true
+      - id: Chapter02.CompletedWithoutOptionalUndreamReplay
+        purpose: "本周目在未额外调用无梦试听时完成章节。"
+        persistent: true
+      - id: Chapter02.WithdrawalClauseAdded
+        purpose: "共益许可写入撤回窗口。"
+        persistent: true
+      - id: Chapter02.DecreeConfirmed
+        purpose: "无梦记忆社会归属裁定确认。"
+        persistent: true
+      - id: Chapter02.PublicScopeConfirmed
+        purpose: "公共证据的范围、用途或听众确认。"
+        persistent: true
+      - id: Chapter02.RecordDelivered
+        purpose: "林珣录音保管者确认。"
+        persistent: true
+      - id: Chapter02.InterestApplied
+        purpose: "潮息表现标签写入。"
+        persistent: true
+      - id: Chapter02.Completed
+        purpose: "CH02 的 T10 归航名单交互已完成，CH03 入口已可用。"
+        persistent: true
+
+  CH03:
+    events:
+      - id: Cohabitation.PermissionGranted
+        purpose: "一次共居权限经载体/共居者明确同意。"
+        persistent: false
+      - id: Cohabitation.ReturnedOnTerm
+        purpose: "本次共居在约定条件下归还。"
+        persistent: false
+      - id: Cohabitation.PermissionWithdrawn
+        purpose: "载体或共居者撤回权限。"
+        persistent: false
+      - id: Cohabitation.ReturnedImmediatelyAfterWithdrawal
+        purpose: "玩家在撤回后立即归还。"
+        persistent: false
+      - id: Chapter03.GraphCompleted
+      - id: Chapter03.CohabitationCoreFactConfirmed
+        purpose: "确认共居不是夺舍，并完成基础协商事实。"
+        persistent: true
+      - id: Chapter03.IdentityRecognized
+        purpose: "归航者身份认定确认。"
+        persistent: true
+      - id: Chapter03.ReturnPolicyConfirmed
+        purpose: "归航通道处理确认。"
+        persistent: true
+      - id: Chapter03.PetitionerSupported
+        purpose: "优先完成的归航诉求确认。"
+        persistent: true
+      - id: Chapter03.StopAuthorityConfirmed
+        purpose: "停止归航权承担者确认。"
+        persistent: true
+      - id: Cohabitation.SessionClosed
+        purpose: "共居会话压缩为可复盘记录。"
+        persistent: true
+
+  CH04:
+    events:
+      - id: Chapter04.SubstitutionPolicyConfirmed
+        purpose: "替位程序处理确认。"
+        persistent: true
+      - id: Chapter04.RevocationClauseConfirmed
+        purpose: "替位协议的撤回条款确认。"
+        persistent: true
+      - id: Chapter04.NonSubstitutableDeclared
+        purpose: "不可替代项确认。"
+        persistent: true
+
+  CH05:
+    events:
+      - id: Chapter05.CrossWitnessConfirmed
+        purpose: "断潮闸交叉见证责任结构确认。"
+        persistent: true
+      - id: Chapter05.ThirdWitnessFound
+        purpose: "确认罗潮的拒签记录与第三见证事实。"
+        persistent: true
+      - id: Chapter05.RecordBoundaryConfirmed
+        purpose: "见证档案边界确认。"
+        persistent: true
+      - id: Chapter05.ExitDateRecorded
+        purpose: "轮值责任的退出日期确认。"
+        persistent: true
+
+  CH06:
+    events:
+      - id: Chapter06.SilentJudgeOriginConfirmed
+        purpose: "确认无声审判只承认能被单一主语承担的发言，而非系统无法听见。"
+        persistent: true
+      - id: Chapter06.PublicTestimonyConfirmed
+        purpose: "公共证词形式确认。"
+        persistent: true
+      - id: Chapter06.SharedTitleWithdrawalRuleConfirmed
+        purpose: "共同称呼的撤回规则确认。"
+        persistent: true
+      - id: Representation.AccountabilityLogged
+        purpose: "林澈代读时公开记录删改/范围/撤回义务。"
+        persistent: true
+      - id: BlankSeat.Declared
+        purpose: "一拍空白被写为合法未决位置。"
+        persistent: true
+      - id: Chapter06.ClearanceReviewersRecorded
+        purpose: "有限清算的理由、期限、关系/风险复审人确认。"
+        persistent: true
+      - id: Chapter06.DelegationExpiryRecorded
+        purpose: "紧急委托的成员、公开日志与失效时间确认。"
+        persistent: true
+      - id: Chapter06.ClearanceResponseConfirmed
+        purpose: "总清算临时处理确认。"
+        persistent: true
+
+  CH07_FIN_EP:
+    events:
+      - id: Ending.ConstitutionClauseConfirmed
+        purpose: "玩家明确确认一条宪章轴。"
+        persistent: true
+      - id: Chapter07.ConstitutionFinalized
+        purpose: "九轴宪章已完成明确确认。"
+        persistent: true
+      - id: Chapter07.LinxunWithdrawalResolved
+        purpose: "林珣解除零号席位的关系形式确认。"
+        persistent: true
+      - id: Ending.FirstCaseResolved
+        purpose: "闻霁个案程序完成。"
+        persistent: true
+      - id: Ending.ConstitutionApplied
+        purpose: "宪章被应用于第一件具体个案。"
+        persistent: true
+      - id: Epilogue.LetterRead
+        purpose: "玩家阅读空白家书的最终版本。"
+        persistent: true
+      - id: Epilogue.Completed
+        purpose: "后记结束。"
+        persistent: true
+
+quality_gates:
+  - "所有 achievement trigger.event 必须在本目录有声明。"
+  - "成就引用的 non-persistent 事件仅在对应章节内结算为成就，不得作为跨章条件。"
+  - "章节 Outcome Contract 的 writes 事件必须为 persistent=true。"
+  - "若事件导致状态写入，事件名需出现在相应状态 writes 列表或 outcome contract 说明中。"

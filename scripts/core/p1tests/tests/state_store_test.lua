@@ -1,0 +1,51 @@
+local T = require("core.tests.minitest")
+local ContractLoader = require("core.contract_loader")
+local StateStore = require("core.state_store")
+
+local loaded = ContractLoader.LoadAll(".")
+local contract = loaded.contract
+
+T.describe("state_store", function()
+    T.it("Set/Get 枚举状态", function()
+        local store = StateStore.New(contract)
+        T.assert_true(store:Set("chapter.ch00.first_case_outcome", "ESCROWED_WITH_TRACE").ok)
+        local result = store:Get("chapter.ch00.first_case_outcome")
+        T.assert_eq(result.value, "ESCROWED_WITH_TRACE")
+    end)
+
+    T.it("拒绝未注册状态", function()
+        local store = StateStore.New(contract)
+        local result = store:Set("local.ch01.commitments", {})
+        T.assert_eq(result.ok, false)
+        T.assert_eq(result.err.code, "UNREGISTERED_STATE")
+    end)
+
+    T.it("拒绝非法枚举并保留旧值", function()
+        local store = StateStore.New(contract)
+        store:Set("chapter.ch00.first_case_outcome", "RETURNED_WITH_CONSENT")
+        local result = store:Set("chapter.ch00.first_case_outcome", "FOO")
+        T.assert_eq(result.err.code, "INVALID_ENUM")
+        T.assert_eq(store:Get("chapter.ch00.first_case_outcome").value, "RETURNED_WITH_CONSENT")
+    end)
+
+    T.it("不可逆状态拒绝改变且同值幂等", function()
+        local store = StateStore.New(contract)
+        store:Set("chapter.ch00.first_case_outcome", "RETURNED_WITH_CONSENT")
+        T.assert_true(store:Set("chapter.ch00.first_case_outcome", "RETURNED_WITH_CONSENT").ok)
+        local result = store:Set("chapter.ch00.first_case_outcome", "DECLARED_BLANK")
+        T.assert_eq(result.err.code, "IRREVERSIBLE_CHANGE")
+    end)
+
+    T.it("Snapshot/Restore 深拷贝", function()
+        local store = StateStore.New(contract)
+        store:Set("chapter.ch00.first_case_outcome", "RETURNED_WITH_CONSENT")
+        store:Set("chapter.ch00.hezhi_contact_basis", "SHARED_WITNESS")
+        store:Set("progress.completed_chapters", { "CH00" })
+        local snapshot = store:Snapshot()
+        local other = StateStore.New(contract)
+        T.assert_true(other:Restore(snapshot).ok)
+        T.assert_eq(other:Get("progress.completed_chapters").value[1], "CH00")
+    end)
+end)
+
+return true

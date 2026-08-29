@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>《遗忘税》页面体验示范</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#demo-stage">跳至页面示范</a>
+  <header class="prototype-header">
+    <div>
+      <p class="eyebrow">FOR REVIEW · NARRATIVE UI PROTOTYPE</p>
+      <h1>《遗忘税》页面体验示范</h1>
+      <p class="header-copy">用于评审信息顺序、确认语义与无障碍替代；不连接正式存档或状态表。</p>
+    </div>
+    <div class="review-mode" aria-label="原型状态">
+      <span class="status-dot"></span>
+      <span>评审样机</span>
+    </div>
+  </header>
+
+  <nav class="view-tabs" aria-label="页面示范导航">
+    <button class="view-tab active" type="button" data-view-target="explore" aria-pressed="true">探索 HUD</button>
+    <button class="view-tab" type="button" data-view-target="dossier" aria-pressed="false">证据板</button>
+    <button class="view-tab" type="button" data-view-target="recollection" aria-pressed="false">余述重建</button>
+    <button class="view-tab" type="button" data-view-target="compilation" aria-pressed="false">叙述编纂</button>
+    <button class="view-tab" type="button" data-view-target="constitution" aria-pressed="false">归航宪章</button>
+  </nav>
+
+  <main id="demo-stage" class="demo-stage" tabindex="-1">
+    <section class="game-screen active" data-view="explore" aria-labelledby="explore-title">
+      <div class="screen-background market-bg" aria-hidden="true"></div>
+      <div class="rain-layer" aria-hidden="true"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+      <div class="chapter-marker">
+        <p id="explore-title">CH01　记忆黑市</p>
+        <div><span class="scale-mark">⚖</span> 调查中</div>
+      </div>
+      <aside class="evidence-rail" aria-label="最近调查的证物">
+        <p>证据 <strong>3 / 8</strong></p>
+        <div class="rail-rule"></div>
+        <button class="evidence-thumb" type="button" data-toast="漂印：来自闻絮的私人记忆。">
+          <span class="thumb-paper">漂印</span>
+        </button>
+        <button class="evidence-thumb" type="button" data-toast="铜铃：一段被遗忘的求救声。">
+          <span class="thumb-bell">◒</span>
+          <span>铜铃</span>
+        </button>
+        <button class="evidence-thumb selected" type="button" data-toast="无号玻璃：尚未获得公共归属。">
+          <span class="thumb-jar">◉</span>
+          <span>无号玻璃</span>
+        </button>
+      </aside>
+      <div class="voice-card" aria-label="洛斐声纹通讯">
+        <div class="portrait">洛</div>
+        <div>
+          <strong>洛斐</strong>
+          <div class="waveform small" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <span>述税局声纹频道</span>
+        </div>
+      </div>
+      <div class="explore-prompt">
+        <span>靠近以观察</span>
+        <kbd>E</kbd>
+      </div>
+      <div class="screen-actions" aria-label="探索快捷入口">
+        <button type="button" data-switch-view="dossier">▰　卷宗</button>
+        <button type="button" data-toast="记忆债务：尚未产生可见回响。">⚖　记忆债务</button>
+        <button type="button" data-comfort-toggle>◌　舒适模式：关</button>
+      </div>
+      <p class="screen-note">中心区域不放置导航箭头；请先观察玻璃罐与人物动作。</p>
+    </section>
+
+    <section class="game-screen" data-view="dossier" aria-labelledby="dossier-title">
+      <div class="dossier-background" aria-hidden="true"></div>
+      <div class="chapter-marker">
+        <p id="dossier-title">CH01　记忆黑市</p>
+        <div><span class="scale-mark">⚖</span> 调查中</div>
+      </div>
+      <div class="evidence-count">证据 <strong id="evidence-count">5 / 8</strong></div>
+      <div class="dossier-board" aria-label="南楼火灾证据板">
+        <header>
+          <span>闻絮／私人记忆</span>
+          <h2>南楼火灾</h2>
+          <span>周原／伤残证词</span>
+        </header>
+        <div class="evidence-layout">
+          <div class="evidence-column">
+            <button class="evidence-card linked" type="button" data-evidence="漂印" data-source="闻絮／私人记忆" data-meaning="雨夜的签名被水痕遮去一角。">
+              <span class="card-icon">▧</span><strong>漂印</strong><small>观察</small>
+            </button>
+            <button class="evidence-card linked" type="button" data-evidence="铜铃" data-source="现场／听见" data-meaning="铃声在火势之前出现，来源尚未确定。">
+              <span class="card-icon">◒</span><strong>铜铃</strong><small>听见</small>
+            </button>
+          </div>
+          <div class="evidence-column center-column">
+            <button class="evidence-card linked focus" type="button" data-evidence="焦痕雨鞋" data-source="现场／重建感知" data-meaning="鞋底焦痕与雨水方向无法完全相容。">
+              <span class="card-icon">◖</span><strong>焦痕雨鞋</strong><small>重建</small>
+            </button>
+            <button class="evidence-card linked" type="button" data-evidence="祝档缺口" data-source="归档室／推断" data-meaning="档案页在提及一名儿童时出现连续缺失。">
+              <span class="card-icon">▤</span><strong>祝档缺口</strong><small>推断</small>
+            </button>
+          </div>
+          <div class="evidence-column">
+            <button class="evidence-card linked" type="button" data-evidence="货运单" data-source="周原／伤残证词" data-meaning="货运单记录了火灾前的异常卸货。">
+              <span class="card-icon">▤</span><strong>货运单</strong><small>观察</small>
+            </button>
+            <button class="evidence-card linked" type="button" data-evidence="凝滞纸" data-source="公共记录／陈述" data-meaning="纸页在同一行停留，未说明是谁撤回了叙述。">
+              <span class="card-icon">▥</span><strong>凝滞纸</strong><small>陈述</small>
+            </button>
+          </div>
+          <svg class="connection-lines" viewBox="0 0 1000 500" aria-hidden="true">
+            <path d="M180 140 C330 140 350 120 500 155 S700 140 830 140" />
+            <path d="M180 345 C340 330 370 370 500 340 S690 330 830 345" />
+            <path d="M180 140 C330 210 350 290 500 340" />
+            <path d="M830 140 C690 220 660 285 500 340" />
+            <circle cx="500" cy="155" r="10"/><circle cx="500" cy="340" r="10"/><circle cx="340" cy="240" r="9"/><circle cx="660" cy="240" r="9"/>
+          </svg>
+        </div>
+      </div>
+      <aside class="evidence-detail" aria-live="polite">
+        <p class="eyebrow">证据详情</p>
+        <h3 id="evidence-title">选择一张证据卡</h3>
+        <p id="evidence-source">来源将保留在此处，不给可靠性评分。</p>
+        <p id="evidence-meaning">连线是林澈主动建立的关联；它们不是系统宣布的因果答案。</p>
+        <button id="conflict-button" type="button" disabled>⚖　标记矛盾</button>
+      </aside>
+      <div class="bottom-bar"><span>◖ 试听 <kbd>F</kbd></span><span>⚖ 标记矛盾 <kbd>R</kbd></span><button type="button" data-switch-view="explore">← <kbd>ESC</kbd> 返回</button></div>
+    </section>
+
+    <section class="game-screen" data-view="recollection" aria-labelledby="recollection-title">
+      <div class="screen-background recollection-bg" aria-hidden="true"></div>
+      <div class="rain-layer heavy" aria-hidden="true"></div>
+      <div class="screen-vignette" aria-hidden="true"></div>
+      <div class="chapter-marker">
+        <p id="recollection-title">CH01　记忆黑市</p>
+        <div><span class="scale-mark">⚖</span> 余述重建</div>
+      </div>
+      <div class="viewpoint-rail" role="group" aria-label="观看位置">
+        <button class="viewpoint" type="button" data-viewpoint="P1" data-owner="厨房／闻原" data-line="他记得门在雨声之后才响。"><span>P1</span><strong>厨房</strong><small>闻原</small></button>
+        <button class="viewpoint active" type="button" data-viewpoint="P2" data-owner="楼道／周原" data-line="他只记得火先照亮了楼梯的水痕。"><span>P2</span><strong>楼道</strong><small>周原</small></button>
+        <button class="viewpoint" type="button" data-viewpoint="P3" data-owner="储物间／闻絮" data-line="她记得一个名字被人从门外喊走。"><span>P3</span><strong>储物间</strong><small>闻絮</small></button>
+      </div>
+      <aside class="stability-panel" aria-live="polite">
+        <p>余述稳定度 <strong id="stability-value">72%</strong></p>
+        <div class="stability-track"><span id="stability-fill" style="width: 72%"></span></div>
+        <article id="clue-note">雨向上落，时间碎片化。<br />尝试定位关键触发事件。</article>
+      </aside>
+      <div class="recollection-voice-card" aria-live="polite">
+        <div class="portrait dark">周</div><div><strong id="viewpoint-owner">楼道／周原</strong><div class="waveform small"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="viewpoint-line">他只记得火先照亮了楼梯的水痕。</span></div>
+      </div>
+      <article class="archive-slip"><strong>南楼火灾</strong><br /><span>1987 年 7 月 12 日<br />19:48</span></article>
+      <div class="bottom-bar"><span>切换观看位置 <kbd>Q</kbd> / <kbd>E</kbd></span><button id="scan-trace" type="button">扫描痕迹 <kbd>F</kbd></button><button type="button" data-switch-view="explore">离开 <kbd>ESC</kbd></button></div>
+    </section>
+
+    <section class="game-screen" data-view="compilation" aria-labelledby="compilation-title">
+      <div class="compilation-bg" aria-hidden="true"></div>
+      <div class="chapter-marker">
+        <p id="compilation-title">CH01　记忆黑市</p>
+        <div><span class="scale-mark">⚖</span> 叙述编纂</div>
+      </div>
+      <div class="saved-meter">已保存 <strong id="saved-count">3 / 5</strong></div>
+      <section class="compilation-layout" aria-label="叙述编纂台">
+        <div class="frame-options" role="radiogroup" aria-label="公共叙述骨架">
+          <button class="frame-card" type="button" role="radio" aria-checked="false" data-frame="归还原主" data-consequence="将这段记忆完整归还给闻絮；公共记录保留较少，私人连贯性优先。">
+            <span class="frame-icon">♟</span><h2>归还原主</h2><p>将这段记忆完整归还给记忆原主，最大程度修复其记忆连贯性。</p><small>将被保存：私人归属</small>
+          </button>
+          <button class="frame-card selected" type="button" role="radio" aria-checked="true" data-frame="公共共证" data-consequence="将记忆提交公共共证，由多方共同见证；公开资格上升，冲突也将被写入城市。">
+            <span class="frame-icon">⚖</span><h2>公共共证</h2><p>将记忆提交公共共证，由多方共同见证，提升其社会可信度。</p><small>将被保存：多方证词</small>
+          </button>
+          <button class="frame-card" type="button" role="radio" aria-checked="false" data-frame="临时封存" data-consequence="将记忆暂时封存，降低即时伤害；权利与责任会被延后，而非消失。">
+            <span class="frame-icon">▣</span><h2>临时封存</h2><p>将记忆暂时封存，避免记忆泄漏，必要时可再次启封。</p><small>将被保存：撤回窗口</small>
+          </button>
+        </div>
+        <section class="omission-panel" aria-labelledby="omission-title">
+          <h2 id="omission-title">必须删节一项细节</h2>
+          <div class="omission-options" role="radiogroup" aria-label="删节细节">
+            <button type="button" role="radio" aria-checked="false" data-omission="门响" data-debt="声音缺口：之后相似的门声会延迟抵达。">门响</button>
+            <button type="button" role="radio" aria-checked="false" data-omission="求救" data-debt="童声残句：称呼处将出现水痕。">求救</button>
+            <button type="button" role="radio" aria-checked="false" data-omission="姓名" data-debt="无名债务：专名会在反光处淡去。">姓名</button>
+            <button type="button" role="radio" aria-checked="false" data-omission="承诺" data-debt="承诺裂纹：人物会在答应处停顿。">承诺</button>
+          </div>
+          <p class="cost-warning">△ 被删去的细节不会消失。它们将留在他处，以另一种形式继续存在。</p>
+          <div class="compilation-review" aria-live="polite">
+            <p><span>将被公共承认</span><strong id="chosen-frame">公共共证</strong></p>
+            <p><span>将被删去</span><strong id="chosen-omission">尚未选择</strong></p>
+            <p><span>表现代价</span><strong id="chosen-debt">请选择一项细节，才能阅读代价。</strong></p>
+          </div>
+          <button id="review-compilation" class="review-button" type="button" disabled>阅读后果摘要</button>
+        </section>
+      </section>
+      <div class="bottom-bar"><button type="button" data-switch-view="dossier">← <kbd>ESC</kbd> 返回卷宗</button><span>所有方案均可选；系统不会标记推荐答案。</span></div>
+    </section>
+
+    <section class="game-screen" data-view="constitution" aria-labelledby="constitution-title">
+      <div class="constitution-bg" aria-hidden="true"></div>
+      <div class="chapter-marker">
+        <p id="constitution-title">CH07　归航宪章</p>
+        <div><span class="scale-mark">⚖</span> 九格卷宗厅</div>
+      </div>
+      <section class="constitution-header">
+        <div><p class="eyebrow">临时措施已到期</p><h2>确认不是盖章。</h2><p>每一条规则都必须由你明确签认；过往证词只能带来论据，不能替你作答。</p></div>
+        <div class="axis-count"><span>已确认</span><strong id="axis-count">0 / 9</strong><small>逐条签认后，才能提交宪章。</small></div>
+      </section>
+      <section class="axis-grid" aria-label="九条宪章轴">
+        <article class="axis-card" data-axis="private_memory"><p>01　私人记忆</p><h3>谁可以要求一段记忆不被征用？</h3><div><button type="button" data-choice="不征用">不征用</button><button type="button" data-choice="声明留白">声明留白</button></div><small>担忧：公共安全是否因此失去必要事实？</small></article>
+        <article class="axis-card" data-axis="withdrawal_right"><p>02　撤回权</p><h3>一个人能在何时撤回自己的叙述？</h3><div><button type="button" data-choice="即时撤回">即时撤回</button><button type="button" data-choice="限期撤回">限期撤回</button></div><small>论据：同意不是一次性占有。</small></article>
+        <article class="axis-card" data-axis="public_safety"><p>03　公共安全</p><h3>危险来临时，城市可以限制什么？</h3><div><button type="button" data-choice="最小限制">最小限制</button><button type="button" data-choice="不删除证词">不删除证词</button></div><small>代价：任何限制都必须公开承担者。</small></article>
+        <article class="axis-card" data-axis="victim_priority"><p>04　受影响者优先</p><h3>谁有先开口的权利？</h3><div><button type="button" data-choice="直接受影响者优先">直接受影响者优先</button><button type="button" data-choice="先保留沉默">先保留沉默</button></div><small>担忧：沉默不应被误读为同意。</small></article>
+        <article class="axis-card" data-axis="responsibility"><p>05　集体责任</p><h3>谁为一份公共记录承担代价？</h3><div><button type="button" data-choice="可见分担">可见分担</button><button type="button" data-choice="声明空缺">声明空缺</button></div><small>论据：没有人应被伪造为唯一责任人。</small></article>
+        <article class="axis-card" data-axis="cohabitation"><p>06　身份共居</p><h3>共居的身份需要怎样被承认？</h3><div><button type="button" data-choice="私人许可">私人许可</button><button type="button" data-choice="不强制分类">不强制分类</button></div><small>代价：关系可以存在，不必成为制度所有物。</small></article>
+        <article class="axis-card" data-axis="representation"><p>07　代表权</p><h3>谁可以替别人说话？</h3><div><button type="button" data-choice="不代言">不代言</button><button type="button" data-choice="紧急代读且可追责">紧急代读且可追责</button></div><small>担忧：效率不能覆盖授权边界。</small></article>
+        <article class="axis-card" data-axis="tax_burden"><p>08　税负</p><h3>为了稳定现实，代价由谁承担？</h3><div><button type="button" data-choice="历史修复">历史修复</button><button type="button" data-choice="透明赤字">透明赤字</button></div><small>论据：成本不可被静默地转移给最弱者。</small></article>
+        <article class="axis-card" data-axis="uncertainty"><p>09　不确定性</p><h3>城市能否承认仍未完成的事实？</h3><div><button type="button" data-choice="脆弱共存">脆弱共存</button><button type="button" data-choice="拒绝伪终局">拒绝伪终局</button></div><small>代价：稳定将不再意味着沉默。</small></article>
+      </section>
+      <div class="constitution-footer"><p id="constitution-note" aria-live="polite">请先逐条阅读并选择一项条款。</p><button id="submit-constitution" type="button" disabled>阅读九轴摘要</button></div>
+    </section>
+  </main>
+
+  <section class="review-notes" aria-labelledby="review-notes-title">
+    <div><p class="eyebrow">评审重点</p><h2 id="review-notes-title">看清被保存的，不让被删去的消失。</h2></div>
+    <div class="review-checks">
+      <p><strong>信息顺序</strong>：玩家在确认前能否读到事实、影响与撤回边界？</p>
+      <p><strong>认识边界</strong>：界面是否把来源与冲突说清，却没有替玩家评出答案？</p>
+      <p><strong>可访问性</strong>：开启舒适模式后，债务、余述与确认信息是否仍完整可读？</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirm-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-seal" aria-hidden="true">⚖</div>
+    <p class="eyebrow">编纂预览</p>
+    <h2 id="dialog-title">你正在提交一份公共记录。</h2>
+    <dl>
+      <div><dt>将被公共承认</dt><dd id="dialog-frame"></dd></div>
+      <div><dt>将被删去</dt><dd id="dialog-omission"></dd></div>
+      <div><dt>表现代价</dt><dd id="dialog-debt"></dd></div>
+    </dl>
+    <p class="dialog-note">确认不是宣判它正确，而是承认你愿意让它成为下一章必须面对的事实。</p>
+    <div class="dialog-actions"><button id="dialog-back" type="button">返回重看</button><button id="dialog-confirm" type="button">按住以确认 <span class="hold-ring" aria-hidden="true"></span></button></div>
+  </dialog>
+
+  <dialog id="constitution-dialog" aria-labelledby="constitution-dialog-title">
+    <div class="dialog-seal" aria-hidden="true">▦</div>
+    <p class="eyebrow">宪章摘要</p>
+    <h2 id="constitution-dialog-title">九条规则都由你签认。</h2>
+    <ol id="constitution-summary"></ol>
+    <p class="dialog-note">历史论据没有替你填写任何一项。提交后，终章只会执行这些被明确确认的规则。</p>
+    <div class="dialog-actions"><button id="constitution-back" type="button">返回条款</button><button id="constitution-confirm" type="button">签认宪章</button></div>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+# 《遗忘税》全局状态注册表（草案）
+# 目的：作为叙事、关卡、UI、程序、QA 的唯一变量真源。
+# 引擎无关：可导入 Unity ScriptableObject / Unreal DataTable / JSON Schema / 自研内容管线。
+# 状态 ID 仅用 ASCII 小写点号路径；中文只用于显示名和说明。
+
+registry:
+  id: forgotten-tax-global-state
+  schema_version: 1.0.0
+  canon_revision: R1
+  status: Draft
+  principles:
+    - "内容不直接创造状态；内容只能引用已注册 state_id。"
+    - "跨章节只读取 chapter outcome contract；不得读取上一章的临时探索位或 UI 状态。"
+    - "所有不可逆选择必须写入 event_log，并在 chapter_outcome 中保留可读摘要。"
+    - "派生值不得重复持久化；例如 CH01 的叙事倾向由 compilation.framework 派生。"
+    - "关键事实、主线可达性与无障碍替代不允许被任何债务、删节或关系值移除。"
+
+naming:
+  state_id: "lowercase dot namespace，例如 chapter.ch02.decree"
+  enum_value: "UPPER_SNAKE_CASE，例如 COMMON_LICENSE"
+  event_id: "Domain.Action.Object，例如 Chapter.Completed"
+  localization_key: "FT.<DOMAIN>.<KEY>，例如 FT.STATE.CH02.DECREE.COMMON_LICENSE"
+  forbidden:
+    - "自由创建 CH01_*、CH02_* 之类全局散点变量"
+    - "用显示文本、角色台词或本地化字符串作为逻辑条件"
+    - "用布尔值表达实际具有三个以上含义的裁定"
+
+scopes:
+  session:
+    description: "当前场景/交互过程所需；退出该阶段可丢弃或压缩。"
+    save_policy: "checkpoint_only"
+  chapter:
+    description: "本章内部的探索、流程和回退状态；章节结算后仅保留 outcome 中声明的字段。"
+    save_policy: "chapter_snapshot"
+  campaign:
+    description: "跨章节叙事、角色、系统和结局读取状态。"
+    save_policy: "persistent"
+  presentation:
+    description: "由 campaign 状态导出的表现标签；可缓存但不可作为唯一事实源。"
+    save_policy: "derived_cache"
+
+contracts:
+  # 任意章节完成时，运行时必须写出这个对象。下章只能读取这里声明的 campaign 字段。
+  chapter_outcome:
+    required_fields:
+      - chapter_id
+      - canon_revision
+      - completed_at
+      - irreversible_choices
+      - core_facts_guaranteed
+      - campaign_writes
+      - presentation_tags
+      - event_ids
+    rules:
+      - "core_facts_guaranteed 必须完整，即使玩家跳过所有可选探索。"
+      - "campaign_writes 的键必须在本注册表中以 scope: campaign 注册。"
+      - "presentation_tags 不能阻断任务、教程、核心角色名、字幕替代或主线交互。"
+
+# -----------------------------------------------------------------------------
+# 枚举：先注册，再引用。
+# -----------------------------------------------------------------------------
+enums:
+  canon_revision:
+    values: [R1]
+
+  chapter_id:
+    values: [CH00, CH01, CH02, CH03, CH04, CH05, CH06, CH07, EP]
+
+  document_status:
+    values: [DRAFT, REVIEW, APPROVED, DEPRECATED]
+
+  relationship_stance:
+    values: [HOSTILE, GUARDED, NEUTRAL, TRUSTING, ALLIED]
+
+  ch01_framework:
+    display_name: "第一章公共叙述骨架"
+    values: [RETURN_OWNER, PUBLIC_WITNESS, TEMPORARY_SEAL]
+
+  ch01_erased_detail:
+    display_name: "第一章删节细节"
+    values: [DOOR_SOUND, PLEA, NAME, PROMISE, FIRE_SOURCE, EMBRACE]
+
+  ch01_carried_evidence:
+    values: [LINXUN_PAPER, BELL, FREIGHT_RECORD]
+
+  ch02_entry_mask:
+    values: [OFFICIAL, BUYER, HE_BRANCH]
+
+  ch02_decree:
+    display_name: "无梦十七分钟社会归属裁定"
+    values: [PRIVATE_RETURN, COMMON_LICENSE, PUBLIC_EVIDENCE]
+
+  ch02_record_custodian:
+    values: [LUOFEI, CENYAO, SHENG_LU]
+
+  ch03_identity_recognition:
+    display_name: "归航者身份认定"
+    values: [SINGLE_IDENTITY, COHABITED_IDENTITY, DEFERRED_IDENTITY]
+
+  ch03_return_policy:
+    display_name: "归航通道处理"
+    values: [SEALED_ARCHIVE, LIMITED_COHABITATION, OPEN_CHANNEL]
+
+  ch03_petitioner:
+    values: [XU_DENG, ZHOU_CEN, SUBJECT_SEVENTEEN]
+
+  ch03_stop_authority:
+    values: [LIN_CHE, RETURNING_IDENTITIES, CITY_ASSEMBLY]
+
+  ch04_substitution_policy:
+    display_name: "替位程序处理"
+    values: [ASSUME_SEAT, DISSOLVE_SYSTEM, REWRITE_AS_AGREEMENT, LEAVE_UNNAMED]
+
+  ch04_non_substitutable:
+    values: [BODY, WITNESS, PROMISE, BLANK]
+
+  permission:
+    values: [VOICE, ACTION, MEMORY]
+
+  cohabitation_return_status:
+    values: [RETURNED_EARLY, RETURNED_ON_TERM, OVERSTAYED, FORCED_USE, WITHDRAWN]
+
+  memory_debt_tag:
+    # 这组值可随内容扩展；每次新增都需要 ADR-STATE 或注册表 minor 版本升级。
+    values: [SILENCE, CHILD_VOICE, NAMELESS, BROKEN_PROMISE, WHITE_FIRE, EMPTY_GESTURE]
+
+  constitution_axis_value:
+    values: [PERSONAL, SHARED, PUBLIC, DEFERRED]
+
+# -----------------------------------------------------------------------------
+# 全局状态：campaign scope。
+# -----------------------------------------------------------------------------
+states:
+  - state_id: meta.schema_version
+    display_name: "存档结构版本"
+    type: semver
+    scope: campaign
+    default: "1.0.0"
+    owner: technology
+    writes: [Save.Created, Save.Migrated]
+    reads: [Save.Loaded]
+    immutable_after_write: false
+    qa:
+      - "任何存档读取前必须先执行 schema migration。"
+
+  - state_id: meta.canon_revision
+    display_name: "正典修订版"
+    type: enum
+    enum: canon_revision
+    scope: campaign
+    default: R1
+    owner: narrative
+    writes: [Game.Started]
+    reads: [Content.Loaded, Save.Loaded]
+    immutable_after_write: true
+    qa:
+      - "内容包 canon_revision 与存档不兼容时，必须显示迁移或不兼容提示。"
+
+  - state_id: progress.completed_chapters
+    display_name: "已完成章节"
+    type: set<chapter_id>
+    scope: campaign
+    default: []
+    owner: quest
+    writes: [Chapter.Completed]
+    reads: [Chapter.GateEvaluated, Ending.InputBuilt]
+    qa:
+      - "completed_chapters 只能追加，不能静默移除。"
+
+  - state_id: progress.current_checkpoint
+    display_name: "当前检查点"
+    type: object
+    scope: campaign
+    default: { chapter_id: CH00, checkpoint_id: "CH00_START" }
+    owner: quest
+    writes: [Checkpoint.Reached]
+    reads: [Save.Loaded]
+    qa:
+      - "checkpoint_id 必须属于对应 chapter_id 的已注册检查点。"
+
+  - state_id: world.city_order
+    display_name: "城市公共秩序状态"
+    type: enum
+    values: [STABLE, STRAINED, FRACTURED, NEGOTIATING]
+    scope: campaign
+    default: STABLE
+    owner: narrative_system
+    writes: [World.OrderUpdated]
+    reads: [World.AmbienceResolved, Ending.InputBuilt]
+    derived_from:
+      - chapter.ch02.decree
+      - chapter.ch03.return_policy
+      - chapter.ch04.substitution_policy
+      - chapter.ch06.public_testimony_mode
+    qa:
+      - "不得由单个可选线索直接写入。"
+      - "应由 resolver 计算；直接持久化仅用于调试缓存。"
+
+  - state_id: relationship.he_zhi.stance
+    display_name: "贺枝关系姿态"
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: GUARDED
+    owner: narrative
+    writes: [Relationship.StanceSet]
+    reads: [Dialogue.ConditionEvaluated, Support.RouteResolved]
+    qa:
+      - "不得将数值好感直接显示为玩家 HUD 资源。"
+
+  - state_id: relationship.luo_fei.stance
+    display_name: "洛斐关系姿态"
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: TRUSTING
+    owner: narrative
+    writes: [Relationship.StanceSet]
+    reads: [Dialogue.ConditionEvaluated, Archive.RouteResolved]
+
+  - state_id: relationship.cen_yao.stance
+    display_name: "岑遥关系姿态"
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: GUARDED
+    owner: narrative
+    writes: [Relationship.CenYaoStanceSet]
+    reads: [Chapter02.T10Resolved, Chapter03.FirstContactResolved, Dialogue.ConditionEvaluated]
+
+  - state_id: relationship.sheng_lu.stance
+    display_name: "盛鹭关系姿态"
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: GUARDED
+    owner: narrative
+    writes: [Relationship.ShengLuStanceSet]
+    reads: [Chapter02.DeckResolved, Chapter03.DocksideOptionalResolved, Dialogue.ConditionEvaluated]
+
+  - state_id: relationship.liang_wei.stance
+    display_name: "梁未关系姿态"
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: NEUTRAL
+    owner: narrative
+    writes: [Relationship.StanceSet]
+    reads: [Institution.RouteResolved]
+
+  - state_id: memory.anchors
+    display_name: "私述锚集合"
+    type: array<object>
+    scope: campaign
+    default: []
+    owner: systems
+    writes: [MemoryAnchor.Acquired, MemoryAnchor.Pledged, MemoryAnchor.Redeemed, MemoryAnchor.Seized]
+    reads: [TideLedger.Opened, Debt.Resolver, Ending.InputBuilt]
+    object_schema:
+      id: "string，稳定内容 ID，例如 ANCHOR_LINXUN_RAIN_SHELTER"
+      weight: "integer 1..3"
+      protection: "boolean；true 时不能抵押/扣取"
+      status: "AVAILABLE | PLEDGED | REDEEMED | SEIZED"
+      details: "array<string>；细节 ID，不能用显示文本"
+      source_chapter: "chapter_id"
+    qa:
+      - "红线保护锚不得进入 PLEDGED 或 SEIZED。"
+      - "每个 anchor id 必须在内容数据表唯一。"
+
+  - state_id: memory.narrative_privileges
+    display_name: "述权票"
+    type: integer
+    scope: campaign
+    range: { min: 0, max: 4 }
+    default: 0
+    owner: systems
+    writes: [TideLedger.Pledged, NarrativePrivilege.Spent]
+    reads: [NarrativePrivilege.AvailabilityChecked]
+    qa:
+      - "同一案件内消耗上限由 chapter 局部规则限制，不修改本 campaign 上限。"
+
+  - state_id: memory.echo_tokens
+    display_name: "回声凭据"
+    type: integer
+    scope: campaign
+    range: { min: 0, max: 5 }
+    default: 0
+    owner: systems
+    writes: [EchoToken.Awarded, MemoryAnchor.Redeemed]
+    reads: [TideLedger.Opened, Debt.Resolver]
+    qa:
+      - "只能由一次性叙事事件授予；不允许重复刷取。"
+
+  - state_id: memory.amnesty_seals
+    display_name: "赦期印"
+    type: integer
+    scope: campaign
+    range: { min: 0, max: 1 }
+    default: 0
+    owner: systems
+    writes: [AmnestySeal.Awarded, AmnestySeal.Spent]
+    reads: [Debt.Resolver]
+    reset_policy: "chapter_or_act_boundary；具体边界由进度表定义"
+
+  - state_id: memory.debts
+    display_name: "记忆债务/潮息扣取记录"
+    type: array<object>
+    scope: campaign
+    default: []
+    owner: systems
+    writes: [MemoryDebt.Created, Interest.Collected, MemoryDebt.Rewritten]
+    reads: [Presentation.DebtProfileResolved, Dialogue.ConditionEvaluated, Ending.InputBuilt]
+    object_schema:
+      debt_id: "uuid"
+      source_chapter: "chapter_id"
+      source_anchor_id: "string | null"
+      detail_id: "string"
+      tag: "memory_debt_tag"
+      intensity: "number 0..1"
+      channels: "set<AUDIO|SUBTITLE|CAMERA|DIALOGUE|WORLD>"
+      permanent: "boolean"
+      accessibility_fallback_key: "string"
+    qa:
+      - "debt 不得移除关键事实、主线操作、关键角色身份或字幕替代。"
+      - "每个 debt 必须提供 accessibility_fallback_key。"
+
+  - state_id: cohabitation.witness_marks
+    display_name: "见证印记"
+    type: integer
+    scope: campaign
+    range: { min: 0, max: 99 }
+    default: 0
+    owner: systems
+    writes: [WitnessMark.Awarded, CohabitationAbility.Unlocked]
+    reads: [CohabitationAbility.AvailabilityChecked]
+    qa:
+      - "授予来源必须带 fact / relationship / public 三类来源之一。"
+
+  - state_id: cohabitation.unlocked_abilities
+    display_name: "身份共居能力"
+    type: set<string>
+    scope: campaign
+    default: []
+    owner: systems
+    writes: [CohabitationAbility.Unlocked]
+    reads: [Cohabitation.SessionStarted, UI.CohabitationRendered]
+    allowed_values:
+      - DELAYED_RESPONSE
+      - DESIGNATED_LISTENER
+      - FINE_ACTION
+      - CROSS_RESONANCE
+      - DUAL_VIEW
+      - MEMORY_BLANK
+      - SHARED_TITLE
+      - MEMORY_CHORUS
+      - IDENTITY_WITHDRAWAL
+
+  - state_id: cohabitation.session_history
+    display_name: "共居会话可复盘记录"
+    type: array<object>
+    scope: campaign
+    default: []
+    owner: systems
+    writes: [Cohabitation.SessionClosed]
+    reads: [Dossier.Opened, Relationship.Resolver, Ending.InputBuilt]
+    object_schema:
+      session_id: "uuid"
+      chapter_id: "chapter_id"
+      host_identity_id: "string"
+      coresident_identity_id: "string"
+      permissions: "set<permission>"
+      consent_level: "integer 0..3"
+      return_status: "cohabitation_return_status"
+      forced_use_count: "integer >=0"
+      consequence_tags: "set<string>"
+    qa:
+      - "不可使用 success/fail 字段。"
+      - "必须记录主动归还或越界的原因标签。"
+
+# -----------------------------------------------------------------------------
+# 章节输出：CH01–CH04 已有资料的统一落点。
+# -----------------------------------------------------------------------------
+  - state_id: chapter.ch01.compilation.framework
+    display_name: "CH01 编纂框架"
+    type: enum
+    enum: ch01_framework
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Compilation.Confirmed]
+    reads: [Chapter02.EntryResolved, Dialogue.ConditionEvaluated, Ending.InputBuilt]
+    irreversible: true
+    core_fact_protection: "不论取值，CH02 所需核心事实均由 CH01 outcome contract 保证。"
+
+  - state_id: chapter.ch01.compilation.erased_detail
+    display_name: "CH01 删节细节"
+    type: enum
+    enum: ch01_erased_detail
+    scope: campaign
+    default: null
+    owner: narrative_system
+    writes: [Compilation.DetailErased]
+    reads: [MemoryDebt.Created, Presentation.DebtProfileResolved]
+    irreversible: true
+
+  - state_id: chapter.ch01.carried_evidence
+    display_name: "CH01 带离证物"
+    type: enum
+    enum: ch01_carried_evidence
+    scope: campaign
+    default: null
+    owner: quest
+    writes: [Evidence.CarriedOut]
+    reads: [Chapter02.OptionalDialogueResolved]
+    irreversible: true
+
+  - state_id: chapter.ch01.entry_mode
+    display_name: "CH01 进入镜市身份"
+    type: enum
+    enum: ch02_entry_mask
+    scope: campaign
+    default: null
+    owner: quest
+    writes: [Chapter01.EntryChosen]
+    reads: [Chapter02.EntryResolved]
+    irreversible: false
+
+  - state_id: chapter.ch02.decree
+    display_name: "CH02 无梦记忆社会归属裁定"
+    type: enum
+    enum: ch02_decree
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter02.DecreeConfirmed]
+    reads: [Chapter03.OpeningResolved, World.OrderResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: chapter.ch02.record_custodian
+    display_name: "CH02 林珣录音保管者"
+    type: enum
+    enum: ch02_record_custodian
+    scope: campaign
+    default: null
+    owner: quest
+    writes: [Chapter02.RecordDelivered]
+    reads: [Chapter03.FirstContactResolved]
+    irreversible: true
+
+  - state_id: chapter.ch02.interest_tag
+    display_name: "CH02 潮息表现标签"
+    type: enum
+    enum: memory_debt_tag
+    scope: campaign
+    default: null
+    owner: systems
+    writes: [Chapter02.InterestApplied]
+    reads: [Presentation.DebtProfileResolved]
+    irreversible: true
+    qa:
+      - "只能影响表现、可选信息与结局语料；不能扣除 CH03 所需核心事实。"
+
+  - state_id: chapter.ch03.session_active
+    display_name: CH03 归航名单会话进行中
+    type: boolean
+    scope: session
+    default: false
+    owner: narrative
+
+  - state_id: chapter.ch03.engine_snapshot
+    display_name: CH03 共居引擎实时快照
+    type: object
+    scope: session
+    default: null
+    owner: narrative
+
+  - state_id: chapter.ch03.identity_recognition
+    display_name: "CH03 归航者身份认定"
+    type: enum
+    enum: ch03_identity_recognition
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter03.IdentityRecognized]
+    reads: [Chapter04.WitnessEvidenceResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: chapter.ch03.return_policy
+    display_name: "CH03 归航通道处理"
+    type: enum
+    enum: ch03_return_policy
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter03.ReturnPolicyConfirmed]
+    reads: [Chapter04.CohabitationRouteResolved, World.OrderResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: chapter.ch03.supported_petitioner
+    display_name: "CH03 优先完成诉求的归航者"
+    type: enum
+    enum: ch03_petitioner
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter03.PetitionerSupported]
+    reads: [Chapter06.UnfinishedVoiceResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: chapter.ch03.stop_authority
+    display_name: "CH03 停止归航权的承担者"
+    type: enum
+    enum: ch03_stop_authority
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter03.StopAuthorityConfirmed]
+    reads: [Chapter04.WitnessEvidenceResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: chapter.ch04.substitution_policy
+    display_name: "CH04 替位程序处理"
+    type: enum
+    enum: ch04_substitution_policy
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter04.SubstitutionPolicyConfirmed]
+    reads: [Chapter05.EntryRouteResolved, World.OrderResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: chapter.ch04.non_substitutable
+    display_name: "CH04 不可替代项"
+    type: enum
+    enum: ch04_non_substitutable
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter04.NonSubstitutableDeclared]
+    reads: [Chapter05.PuzzleVariantResolved, Ending.InputBuilt]
+    irreversible: true
+
+  - state_id: constitution.evidence_tags
+    display_name: "城市宪章论据标签"
+    type: set<string>
+    scope: campaign
+    default: []
+    owner: narrative_system
+    writes: [ConstitutionEvidence.Unlocked]
+    reads: [Ending.ConstitutionDrafted]
+    rules:
+      - "每个标签必须由至少一个已完成章节 outcome 显式授予。"
+      - "不允许用简单阵营分数代替具体论据。"
+    sample_values:
+      - PRIVATE_MEMORY_INVIOLABLE
+      - CONSENT_CAN_BE_WITHDRAWN
+      - PUBLIC_WITNESS_REQUIRES_BOUNDARY
+      - COLLECTIVE_RESPONSIBILITY_VISIBLE
+      - UNFINISHED_IDENTITY_MAY_REMAIN_UNNAMED
+      - SAFETY_CANNOT_ERASE_TESTIMONY
+
+  - state_id: constitution.axes
+    display_name: "城市宪章九维立场"
+    type: object
+    scope: campaign
+    default:
+      private_memory: DEFERRED
+      withdrawal_right: DEFERRED
+      public_safety_limit: DEFERRED
+      victim_priority: DEFERRED
+      collective_responsibility: DEFERRED
+      identity_cohabitation: DEFERRED
+      representation_right: DEFERRED
+      tax_burden: DEFERRED
+      uncertainty_tolerance: DEFERRED
+    owner: ending
+    writes: [Ending.ConstitutionClauseConfirmed]
+    reads: [Ending.VariantResolved, Epilogue.Generated]
+    qa:
+      - "每个字段只能在终章由玩家明确确认，不能仅由历史路线自动代填。"
+      - "可选条款必须受 constitution.evidence_tags 限制，但不得产生无结局可选的死局。"
+
+# -----------------------------------------------------------------------------
+# 局部状态模板：不能直接跨章读取。
+# -----------------------------------------------------------------------------
+chapter_local_templates:
+  ch01:
+    scope: chapter
+    examples:
+      - local.ch01.clues
+      - local.ch01.statements
+      - local.ch01.viewpoints_completed
+      - local.ch01.market_alerted
+    promote_on_complete:
+      - chapter.ch01.compilation.framework
+      - chapter.ch01.compilation.erased_detail
+      - chapter.ch01.carried_evidence
+      - chapter.ch01.entry_mode
+
+  ch02:
+    scope: chapter
+    examples:
+      - local.ch02.q_mask
+      - local.ch02.sample_mask
+      - local.ch02.sleep_debt
+      - local.ch02.optional_clues
+    promote_on_complete:
+      - chapter.ch02.decree
+      - chapter.ch02.record_custodian
+      - chapter.ch02.interest_tag
+
+  ch03:
+    scope: chapter
+    examples:
+      - local.ch03.statements
+
+  cohabitation_session:
+    scope: session
+    examples:
+      - local.cohabitation.host_anchor
+      - local.cohabitation.echo_presence
+      - local.cohabitation.tension
+      - local.cohabitation.consent
+      - local.cohabitation.debt
+    close_policy: "压缩为 cohabitation.session_history；不把实时数值作为跨章判定条件。"
+
+# -----------------------------------------------------------------------------
+# 旧键迁移：仅用于 Canon R0 -> R1 和旧存档/旧文档转换。
+# -----------------------------------------------------------------------------
+migrations:
+  - migration_id: R0_TO_R1_CH01_APPROACH
+    source: CH01_APPROACH
+    target: chapter.ch01.compilation.framework
+    map:
+      PRIVATE: RETURN_OWNER
+      PUBLIC: PUBLIC_WITNESS
+      TEMPORARY: TEMPORARY_SEAL
+    action: "迁移后删除旧键；不得在新内容中继续读取 CH01_APPROACH。"
+
+  - migration_id: R0_TO_R1_CH01_ENTRY_MODE
+    source: CH01_ENTRY_MODE
+    target: chapter.ch01.entry_mode
+    map:
+      OFFICIAL: OFFICIAL
+      BUYER: BUYER
+      HE_BRANCH: HE_BRANCH
+
+  - migration_id: R0_TO_R1_CH01_UNREMEMBERED_TAG
+    source: CH01_UNREMEMBERED_TAG
+    target: memory.debts
+    action: "生成一条 source_chapter=CH01 的 debt 记录；必须填 accessibility_fallback_key。"
+
+  - migration_id: R0_TO_R1_CH02_DECREE
+    source: CH02_DECREE
+    target: chapter.ch02.decree
+    map:
+      PRIVATE_RETURN: PRIVATE_RETURN
+      COMMON_LICENSE: COMMON_LICENSE
+      PUBLIC_EVIDENCE: PUBLIC_EVIDENCE
+
+  - migration_id: R0_TO_R1_CH02_RECORD_CUSTODIAN
+    source: RECORD_CUSTODIAN
+    target: chapter.ch02.record_custodian
+    map:
+      LUOFEI: LUOFEI
+      CENYAO: CENYAO
+      SHENG_LU: SHENG_LU
+
+  - migration_id: R0_TO_R1_CH02_INTEREST_TAG
+    source: CH02_INTEREST_TAG
+    target: chapter.ch02.interest_tag
+    action: "映射到统一 memory_debt_tag enum；未知值阻断迁移并输出报告。"
+
+  - migration_id: R0_TO_R1_RELATIONS
+    source: "REL_* 数值型变量"
+    target: "relationship.<character>.stance"
+    action: "先保留原始 raw_score 于 migration audit，再以明确阈值转换为 stance；阈值必须由叙事与系统共同签核。"
+
+# -----------------------------------------------------------------------------
+# 条件表达与测试要求。
+# -----------------------------------------------------------------------------
+condition_rules:
+  allowed:
+    - "has(state_id)"
+    - "equals(state_id, enum_value)"
+    - "contains(state_id, value)"
+    - "at_least(state_id, integer)"
+    - "all / any / not"
+  forbidden:
+    - "直接读取 UI 文本、任务名、演员台词或本地化字符串。"
+    - "直接读取已废弃键。"
+    - "由可选探索字段单独决定主线可达性。"
+
+required_quality_gates:
+  static_registry_check:
+    rule: "所有内容条件、事件写入和 UI 绑定必须指向已注册 state_id。"
+    fail_action: "阻断内容合并。"
+
+  schema_check:
+    rule: "写入值必须符合 type、enum、range 和 scope。"
+    fail_action: "构建失败或测试失败。"
+
+  chapter_contract_check:
+    rule: "章节结束时 required core facts 与 outcome required_fields 均已写入。"
+    fail_action: "阻断章节完成。"
+
+  protected_fact_check:
+    rule: "memory.debts / interest_tag / relationship stance 不得删除主线事实、关键角色名、基础交互或辅助信息。"
+    fail_action: "阻断内容提交。"
+
+  save_migration_check:
+    rule: "每次 schema version 升级必须提供前一版本的纯函数迁移与回归存档集。"
+    fail_action: "不允许发布。"
+
+test_scenarios:
+  - id: ST-R1-01
+    name: "CH01 最短路径仍输出完整契约"
+    input: "无可选线索；完成主线编纂"
+    expected:
+      - "chapter.ch01.compilation.framework != null"
+      - "chapter.ch01.compilation.erased_detail != null"
+      - "ChapterOutcome.core_facts_guaranteed 完整"
+
+  - id: ST-R1-02
+    name: "CH02 低关系不锁 CH03"
+    input: "relationship.cen_yao 为最低可用姿态；不做可选探索"
+    expected:
+      - "chapter.ch02.decree != null"
+      - "chapter.ch02.record_custodian != null"
+      - "progress.completed_chapters 包含 CH02"
+      - "CH03 核心入口可达"
+
+  - id: ST-R1-03
+    name: "删节与无障碍并存"
+    input: "写入 NAMELESS 债务；启用完整字幕和视觉替代"
+    expected:
+      - "表现层可出现名称缺口"
+      - "核心角色和任务所需身份仍通过字幕/卷宗可读"
+
+  - id: ST-R1-04
+    name: "旧存档迁移"
+    input: "包含 CH01_APPROACH=PUBLIC、RECORD_CUSTODIAN=LUOFEI 的 R0 存档"
+    expected:
+      - "迁移为 chapter.ch01.compilation.framework=PUBLIC_WITNESS"
+      - "迁移为 chapter.ch02.record_custodian=LUOFEI"
+      - "旧键不再被运行时读取"
+
+  - id: ST-R1-05
+    name: "终章不被路线锁死"
+    input: "任意 CH01–CH04 合法 outcome 组合"
+    expected:
+      - "constitution.evidence_tags 至少解锁一组可讨论条款"
+      - "constitution.axes 每一维均保留至少一种可确认值"
+      - "Ending.VariantResolved 可生成后记"

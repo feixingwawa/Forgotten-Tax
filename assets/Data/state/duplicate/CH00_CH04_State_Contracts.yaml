@@ -1,0 +1,245 @@
+# 《遗忘税》CH00–CH04 状态接口与章节输出契约
+# 使用方式：作为 Global_State_Registry_Draft.yaml 与 CH05_FIN_State_Contracts.yaml 的前段增补。
+# 目标：补齐序章至 CH04 的 core facts、campaign writes、消费者与回退，禁止用局部探索位跨章直读。
+
+registry_patch:
+  id: forgotten-tax-ch00-ch04-contracts
+  base_registry: docs/00_治理与正典/state/Global_State_Registry_Draft.yaml
+  target_schema_version: 1.1.0
+  canon_revision: R1
+  status: Draft
+
+contract_rules:
+  - "章节完成时必须写出全部 core_facts；可选探索只改变发现顺序、角色反应与演出。"
+  - "跨章节只读取 campaign_writes；不得读取 local.*、镜头进度、UI 位或实时张力。"
+  - "关系、债务与撤回只能改变可选回响与表现，不能锁主线入口。"
+  - "一个 campaign state 必须有至少一个下游消费者；若无消费者，应降级为局部/卷宗状态。"
+  - "成就触发不得反向成为剧情、许可或结局的前置条件。"
+
+enums:
+  ch00_first_case_outcome:
+    display_name: 序章首次征税处理
+    values: [RETURNED_WITH_CONSENT, ESCROWED_WITH_TRACE, DECLARED_BLANK]
+
+  ch00_hezhi_contact_basis:
+    display_name: 序章与贺枝的接触基础
+    values: [OFFICIAL_REFERRAL, SHARED_WITNESS, REFUSED_SHORTCUT]
+
+  relationship_stance:
+    values: [HOSTILE, GUARDED, NEUTRAL, TRUSTING, ALLIED]
+
+states:
+  - state_id: chapter.ch00.first_case_outcome
+    display_name: CH00 首次征税处理
+    type: enum
+    enum: ch00_first_case_outcome
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter00.FirstCaseConfirmed]
+    reads: [Chapter01.OpeningResolved, Ending.InputBuilt]
+    irreversible: true
+    qa:
+      - "任意值均可进入 CH01 记忆黑市。"
+      - "只改变林澈的初始自述、贺枝初见语气和一条家书细节。"
+
+  - state_id: chapter.ch00.hezhi_contact_basis
+    display_name: CH00 与贺枝接触基础
+    type: enum
+    enum: ch00_hezhi_contact_basis
+    scope: campaign
+    default: null
+    owner: narrative
+    writes: [Chapter00.HezhiContactEstablished]
+    reads: [Chapter01.OpeningResolved, Dialogue.ConditionEvaluated]
+    irreversible: true
+
+  - state_id: relationship.wen_xu.stance
+    display_name: 闻絮关系姿态
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: GUARDED
+    owner: narrative
+    writes: [Relationship.WenXuStanceSet]
+    reads: [Chapter03.OldTaxRecordResolved, Dialogue.ConditionEvaluated, Epilogue.Generated]
+    qa:
+      - "取值不得阻断 CH02/CH03 主线信息；低关系时提供卷宗/洛斐回退。"
+
+  - state_id: relationship.zhou_yuan.stance
+    display_name: 周原关系姿态
+    type: enum
+    enum: relationship_stance
+    scope: campaign
+    default: GUARDED
+    owner: narrative
+    writes: [Relationship.ZhouYuanStanceSet]
+    reads: [Chapter02.OldHabitatRouteResolved, Dialogue.ConditionEvaluated, Epilogue.Generated]
+    qa:
+      - "周原拒绝引导时，CH02 必须通过航图/港区工人提供同一地点入口。"
+
+# -----------------------------------------------------------------------------
+# 章节输出契约：CH00–CH04
+# -----------------------------------------------------------------------------
+outcome_contracts:
+  CH00:
+    inputs:
+      required: []
+      optional: []
+      must_not_read: []
+    guarantees:
+      - FACT_LINXUN_LETTER_IS_BLANK_BY_DESIGN
+      - FACT_MEMORY_TAX_REQUIRES_A_HOLDER_OR_A_TRACE
+      - FACT_LIN_CHE_CAN_REFUSE_A_SHORTCUT
+      - FACT_HEZHI_KNOWS_THE_FIRST_CASE
+    writes:
+      - chapter.ch00.first_case_outcome
+      - chapter.ch00.hezhi_contact_basis
+      - progress.completed_chapters
+    consumers:
+      chapter.ch00.first_case_outcome: [Chapter01.OpeningResolved, Ending.InputBuilt]
+      chapter.ch00.hezhi_contact_basis: [Chapter01.OpeningResolved]
+    fallback:
+      - "无论首次处理方式为何，CH01 均以镜市新委托和林珣线索启动。"
+      - "若玩家跳过敏感火灾内容，卷宗提供文字摘要与同等核心事实。"
+
+  CH01:
+    inputs:
+      required:
+        - chapter.ch00.first_case_outcome
+        - chapter.ch00.hezhi_contact_basis
+      optional: []
+      must_not_read:
+        - local.ch00.*
+    guarantees:
+      - FACT_FIRE_CASE_HAS_MULTIPLE_NONINTERCHANGEABLE_ACCOUNTS
+      - FACT_MEMORY_BLACK_MARKET_DOES_NOT_ERASE_INSTITUTIONAL_HARM
+      - FACT_LINXUN_LEFT_A_TRACE_IN_THE_MARKET
+      - FACT_CH02_NIGHT_FERRY_ROUTE_EXISTS
+    writes:
+      - chapter.ch01.compilation.framework
+      - chapter.ch01.compilation.erased_detail
+      - chapter.ch01.carried_evidence
+      - chapter.ch01.entry_mode
+      - relationship.wen_xu.stance
+      - relationship.zhou_yuan.stance
+      - memory.debts
+      - progress.completed_chapters
+    consumers:
+      chapter.ch01.compilation.framework: [Chapter02.EntryResolved, Dialogue.ConditionEvaluated, Ending.InputBuilt]
+      chapter.ch01.compilation.erased_detail: [MemoryDebt.Created, Presentation.DebtProfileResolved]
+      chapter.ch01.carried_evidence: [Chapter02.OptionalDialogueResolved, Chapter05.ThirdWitnessResolved, Chapter06.LaborHistoryResolved]
+      chapter.ch01.entry_mode: [Chapter02.EntryResolved]
+      relationship.wen_xu.stance: [Chapter03.OldTaxRecordResolved, Epilogue.Generated]
+      relationship.zhou_yuan.stance: [Chapter02.OldHabitatRouteResolved, Epilogue.Generated]
+    compatibility_projection:
+      - "carried_evidence=LINXUN_PAPER -> local.ch02.clue_paper=true"
+      - "carried_evidence=BELL -> local.ch02.clue_bell=true"
+      - "carried_evidence=FREIGHT_RECORD -> local.ch05/ch06 labor-history optional route=true"
+      - "legacy CH01_APPROACH -> chapter.ch01.compilation.framework"
+      - "legacy ENTRY_MODE/CH01_ENTRY_MODE -> chapter.ch01.entry_mode"
+    fallback:
+      - "未带油纸时，CH02 余述首次确认林珣笔迹。"
+      - "未带铜铃时，CH02 仍通过节拍采样取得核心名单线索。"
+      - "周原/闻絮低关系时，地点与录音由航图、洛斐或卷宗提供。"
+
+  CH02:
+    inputs:
+      required:
+        - chapter.ch01.compilation.framework
+        - chapter.ch01.entry_mode
+      optional:
+        - chapter.ch01.carried_evidence
+        - relationship.zhou_yuan.stance
+      must_not_read:
+        - local.ch01.*
+    guarantees:
+      - FACT_UNDREAM_HAS_31_NAMES
+      - FACT_CENYAO_IS_ORIGINAL_HOLDER
+      - FACT_LINXUN_LINKED_TO_RETURN_LIST
+      - FACT_CH03_RETURN_LIST_ROUTE_EXISTS
+    writes:
+      - chapter.ch02.decree
+      - chapter.ch02.record_custodian
+      - chapter.ch02.interest_tag
+      - memory.debts
+      - relationship.luo_fei.stance
+      - progress.completed_chapters
+    consumers:
+      chapter.ch02.decree: [Chapter03.OpeningResolved, World.OrderResolved, Chapter06.AreaRouteResolved, Ending.InputBuilt]
+      chapter.ch02.record_custodian: [Chapter03.FirstContactResolved, Chapter06.FirstVoiceResolved]
+      chapter.ch02.interest_tag: [Presentation.DebtProfileResolved, Dialogue.ConditionEvaluated]
+      memory.debts: [Presentation.DebtProfileResolved, Chapter07.HearingPresentationResolved, Epilogue.Generated]
+    fallback:
+      - "无论录音交付给谁，CH03 均可通过灯船、档案或工人联合行动抵达归航名单。"
+      - "SLEEP_DEBT 是 chapter-local 表现变量；其跨章影响压缩为 interest_tag/memory.debts，不得直接读取。"
+
+  CH03:
+    inputs:
+      required:
+        - chapter.ch02.decree
+        - chapter.ch02.record_custodian
+      optional:
+        - chapter.ch01.carried_evidence
+        - relationship.wen_xu.stance
+        - relationship.luo_fei.stance
+        - memory.debts
+      must_not_read:
+        - local.ch02.*
+        - local.cohabitation.tension
+    guarantees:
+      - FACT_RETURNING_IDENTITIES_HAVE_NONINSTRUMENTAL_REQUESTS
+      - FACT_CONSENT_AND_RETURN_ARE_PART_OF_COHABITATION
+      - FACT_LINXUN_IS_MARKED_UNFINISHED_RETURN
+      - FACT_CH04_SUBSTITUTION_ORDER_EXISTS
+    writes:
+      - chapter.ch03.identity_recognition
+      - chapter.ch03.return_policy
+      - chapter.ch03.supported_petitioner
+      - chapter.ch03.stop_authority
+      - cohabitation.session_history
+      - progress.completed_chapters
+    consumers:
+      chapter.ch03.identity_recognition: [Chapter04.WitnessEvidenceResolved, Chapter07.HearingResolved, Ending.InputBuilt]
+      chapter.ch03.return_policy: [Chapter04.CohabitationRouteResolved, Chapter05.EntryRouteResolved, Chapter06.ReturningVoiceResolved, Ending.InputBuilt]
+      chapter.ch03.supported_petitioner: [Chapter06.UnfinishedVoiceResolved, Chapter07.WithdrawalCorridorResolved, Epilogue.Generated]
+      chapter.ch03.stop_authority: [Chapter04.WitnessEvidenceResolved, Chapter05.HearingResolved, Ending.InputBuilt]
+      cohabitation.session_history: [Chapter05.TransferTermsResolved, Chapter06.ChorusWithdrawalResolved, Chapter07.WithdrawalCorridorResolved]
+    fallback:
+      - "任何身份认定或归航策略都通过不同证据形式进入 CH04。"
+      - "任何撤回/越界后果均写为关系与日志，不得阻断替位程序主线。"
+
+  CH04:
+    inputs:
+      required:
+        - chapter.ch03.identity_recognition
+        - chapter.ch03.return_policy
+        - chapter.ch03.stop_authority
+      optional:
+        - chapter.ch03.supported_petitioner
+        - cohabitation.session_history
+      must_not_read:
+        - local.ch03.*
+    guarantees:
+      - FACT_SUBSTITUTION_PROGRAM_COMPRESSES_MULTIPLE_RESPONSIBILITIES
+      - FACT_LINXUN_REFUSED_TO_BE_A_PERMANENT_SEAT
+      - FACT_A_LEGAL_BLANK_CAN_BE_A_REAL_PROCEDURAL_CHOICE
+      - FACT_CH05_DUAL_WITNESS_CASE_EXISTS
+    writes:
+      - chapter.ch04.substitution_policy
+      - chapter.ch04.non_substitutable
+      - constitution.evidence_tags
+      - progress.completed_chapters
+    consumers:
+      chapter.ch04.substitution_policy: [Chapter05.EntryRouteResolved, Chapter06.AreaRouteResolved, Chapter07.HearingResolved, Ending.InputBuilt]
+      chapter.ch04.non_substitutable: [Chapter05.PuzzleVariantResolved, Chapter07.HearingPresentationResolved, Ending.InputBuilt]
+    fallback:
+      - "四种替位处理均进入 CH05 断潮闸，并仅改变入口、协作者与论证语气。"
+      - "任何 CH03 路线都必须可取得 CH04 的替位程序核心事实。"
+
+quality_gates:
+  - "CH00–CH04 每章必须有 guarantees、writes、consumers 与 fallback。"
+  - "每个 writes 状态在 consumers 中至少有一个消费者，或明确为表现/日志专用。"
+  - "不得出现 legacy CH01_APPROACH、ENTRY_MODE、TRUST_HE、TRUST_ZHOU 作为新内容的直接条件。"
+  - "成就条件只能读取 outcome/campaign 状态或不可逆事件；不得读取 UI、镜头、实时张力。"
+  - "所有敏感内容跳过路径均保留 core facts 的文本/卷宗替代。"

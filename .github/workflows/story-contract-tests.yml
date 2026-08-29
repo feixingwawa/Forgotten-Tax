@@ -1,0 +1,41 @@
+name: Story Contract Integration Tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**/*.md"
+      - "docs/**/*.yaml"
+      - "tests/**/*.py"
+      - "requirements-dev.txt"
+      - ".github/workflows/story-contract-tests.yml"
+  pull_request:
+    paths:
+      - "docs/**/*.md"
+      - "docs/**/*.yaml"
+      - "tests/**/*.py"
+      - "requirements-dev.txt"
+      - ".github/workflows/story-contract-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  story-contracts:
+    name: Verify narrative state contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
+
+      - name: Run cross-chapter integration tests
+        run: python -m unittest discover -s tests -v

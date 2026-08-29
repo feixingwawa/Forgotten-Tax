@@ -1,0 +1,454 @@
+# 《遗忘税》成就注册表
+# 成就系统是对玩家理解、尊重边界和重玩路线的记录，不是善恶评分或主线门槛。
+# 所有表达式只读 outcome/campaign state 或不可逆 event；不得读取 UI、镜头、实时数值或平台成就状态。
+
+registry:
+  id: forgotten-tax-achievements
+  schema_version: 1.0.0
+  canon_revision: R1
+  status: Draft
+  platform_namespace: FT
+  principles:
+    - "每项成就必须 non_blocking=true：解锁失败不得改变剧情、权限、资源或结局可达性。"
+    - "不得奖励强制调用、忽视撤回、跳过内容或将他人压成唯一代表。"
+    - "成就文案不能暗示某一种宪章/结局更道德。"
+    - "成就检查只在事件提交或章节结算时执行；不得每帧轮询。"
+    - "隐藏成就只可隐藏叙事剧透，不能隐藏基础操作/无障碍说明。"
+
+expression_grammar:
+  all: "所有子条件为真"
+  any: "至少一项子条件为真"
+  equals: "状态值等于指定枚举"
+  contains: "集合/事件日志包含指定值"
+  count_at_least: "集合或日志中符合条件的记录达到数量"
+  event: "在本章或全战役事件日志中出现的稳定事件 ID"
+  chapter_complete: "progress.completed_chapters 包含章节 ID"
+
+achievement_sets:
+  CH00:
+    title: 空白的家书
+    entries:
+      - id: ACH_00_OPEN_THE_LETTER
+        title_zh: 空白页边
+        category: story
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - event: Chapter00.LetterRead
+            - chapter_complete: CH00
+        description_zh: "读完一封没有替你说明一切的家书。"
+        anti_exploit: "仅在序章 LetterRead 事件首次提交时检查。"
+
+      - id: ACH_00_LEAVE_A_TRACE
+        title_zh: 留一行给后来的人
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch00.first_case_outcome, value: DECLARED_BLANK }
+            - event: Chapter00.FirstCaseConfirmed
+        description_zh: "在第一次征税中承认一处无法替人填满的空白。"
+        anti_exploit: "不能通过重读菜单或撤销确认获得；需有效章节结算。"
+
+      - id: ACH_00_REFUSE_THE_SHORTCUT
+        title_zh: 先问能不能
+        category: boundary
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch00.hezhi_contact_basis, value: REFUSED_SHORTCUT }
+            - event: Chapter00.HezhiContactEstablished
+        description_zh: "拒绝用未经同意的捷径完成首次处理。"
+        anti_exploit: "不要求失败或放弃核心事实；跳过敏感内容也可通过文字路径触发。"
+
+  CH01:
+    title: 记忆黑市
+    entries:
+      - id: ACH_01_MARKET_OF_WITNESSES
+        title_zh: 不是一个人的火
+        category: discovery
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - chapter_complete: CH01
+            - event: Chapter01.MultiAccountEvidenceConfirmed
+        description_zh: "让火灾案至少两份互不替代的叙述留在卷宗里。"
+        anti_exploit: "只检查证据确认，不检查玩家选择的叙述框架。"
+
+      - id: ACH_01_RETURN_WITHOUT_TAKING
+        title_zh: 归还之前
+        category: boundary
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - event: Chapter01.OptionalMemoryReturned
+            - event: Chapter01.NoForcedExtractionInScene
+        description_zh: "在不强取更多线索的情况下主动归还一段可选记忆。"
+        anti_exploit: "不可因放弃主线调查触发；必须已取得该场景的 core fact。"
+
+      - id: ACH_01_FREIGHT_MARGIN
+        title_zh: 货运单背面
+        category: discovery
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch01.carried_evidence, value: FREIGHT_RECORD }
+            - event: Evidence.CarriedOut
+        description_zh: "带走一份尚未被任何人署名的夜班货运记录。"
+        anti_exploit: "不影响 CH02 主线；在 CH05/CH06 只提供劳动史的额外回响。"
+
+  CH02:
+    title: 补夜号：夜潮拍卖会
+    entries:
+      - id: ACH_02_THIRTY_ONE_NAMES
+        title_zh: 三十一张工牌
+        category: story
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - chapter_complete: CH02
+            - event: Chapter02.ReturnListConfirmed
+        description_zh: "确认无梦十七分钟并非一段可以被出售的匿名材料。"
+        anti_exploit: "核心剧情成就，只在 CH02 outcome 提交时触发。"
+
+      - id: ACH_02_NO_SHORTCUT_TO_SLEEP
+        title_zh: 不借明天
+        category: exploration
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - event: Chapter02.CompletedWithoutOptionalUndreamReplay
+            - chapter_complete: CH02
+        description_zh: "在不额外调用无梦试听的情况下完成航线核验。"
+        anti_exploit: "不将更低的 SLEEP_DEBT 解释为更道德；仅记录一种游玩节奏。"
+
+      - id: ACH_02_LICENSE_WITH_A_DOOR
+        title_zh: 许可有门
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch02.decree, value: COMMON_LICENSE }
+            - event: Chapter02.WithdrawalClauseAdded
+        description_zh: "为共益许可写入可见的撤回窗口。"
+        anti_exploit: "COMMON_LICENSE 不是优选结局；其他 decree 路线有各自成就。"
+
+      - id: ACH_02_NOT_PUBLIC_PROPERTY
+        title_zh: 不属于所有人
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch02.decree, value: PRIVATE_RETURN }
+            - event: Chapter02.DecreeConfirmed
+        description_zh: "将无梦记忆交还给原持有者，而不把退出等同于隐瞒。"
+        anti_exploit: "不阻止公共证据路线；每周目只检查一次。"
+
+      - id: ACH_02_EVIDENCE_NEEDS_A_BOUNDARY
+        title_zh: 证据也要关门
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch02.decree, value: PUBLIC_EVIDENCE }
+            - event: Chapter02.PublicScopeConfirmed
+        description_zh: "把公共证据交给城市，同时限制它被谁、为何使用。"
+        anti_exploit: "必须同时存在范围记录，不能只因选择 PUBLIC_EVIDENCE 触发。"
+
+  CH03:
+    title: 归航名单
+    entries:
+      - id: ACH_03_ASK_BEFORE_BORROWING
+        title_zh: 借之前先问
+        category: discovery
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - event: Cohabitation.PermissionGranted
+            - event: Cohabitation.ReturnedOnTerm
+            - event: Chapter03.CohabitationCoreFactConfirmed
+        description_zh: "在获得许可并按约归还后完成一次身份共居。"
+        anti_exploit: "不要求玩家追求最低张力；只检查许可与归还事件。"
+
+      - id: ACH_03_LET_THEM_STOP
+        title_zh: 可以说停
+        category: boundary
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - event: Cohabitation.PermissionWithdrawn
+            - event: Cohabitation.ReturnedImmediatelyAfterWithdrawal
+        description_zh: "在许可被撤回后立刻归还，而不把拒绝当作失败。"
+        anti_exploit: "撤回必须由角色/协议触发，不能用菜单退出伪造。"
+
+      - id: ACH_03_A_NAME_CAN_BE_SHARED
+        title_zh: 两个位置
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch03.identity_recognition, value: COHABITED_IDENTITY }
+            - event: Chapter03.IdentityRecognized
+        description_zh: "承认共居身份具有边界，而不是将其压成单一真相。"
+        anti_exploit: "不暗示共居优于独立或留白身份。"
+
+      - id: ACH_03_LEAVE_UNFINISHED
+        title_zh: 尚未命名
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch03.identity_recognition, value: DEFERRED_IDENTITY }
+            - event: Chapter03.IdentityRecognized
+        description_zh: "允许一个身份暂不被系统分类。"
+        anti_exploit: "不得把留白视为逃避；CH04 仍需可达。"
+
+  CH04:
+    title: 替位程序
+    entries:
+      - id: ACH_04_AN_EMPTY_SEAT_IS_REAL
+        title_zh: 空位不是错误
+        category: choice
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch04.substitution_policy, value: LEAVE_UNNAMED }
+            - event: Chapter04.SubstitutionPolicyConfirmed
+        description_zh: "拒绝伪造唯一承接人，并将空位写入程序。"
+        anti_exploit: "不得影响 CH05 断潮闸的任务入口。"
+
+      - id: ACH_04_REVOKABLE_PAPER
+        title_zh: 纸上也能退出
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch04.substitution_policy, value: REWRITE_AS_AGREEMENT }
+            - event: Chapter04.RevocationClauseConfirmed
+        description_zh: "将替位程序改写为允许撤回的协议。"
+        anti_exploit: "需存在双方确认事件；不能只因选项文本触发。"
+
+      - id: ACH_04_NOT_A_REPLACEMENT
+        title_zh: 不能替位的东西
+        category: discovery
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - any:
+                - equals: { state: chapter.ch04.non_substitutable, value: BODY }
+                - equals: { state: chapter.ch04.non_substitutable, value: WITNESS }
+                - equals: { state: chapter.ch04.non_substitutable, value: PROMISE }
+                - equals: { state: chapter.ch04.non_substitutable, value: BLANK }
+            - event: Chapter04.NonSubstitutableDeclared
+        description_zh: "为替位程序划出一条不能被效率越过的界线。"
+        anti_exploit: "任一合法值可触发；不奖励具体价值取向。"
+
+  CH05:
+    title: 交叉见证
+    entries:
+      - id: ACH_05_TWO_BODIES_NOT_ONE_PROOF
+        title_zh: 两具身体，不是一份证词
+        category: discovery
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - event: Chapter05.CrossWitnessConfirmed
+            - event: Chapter05.ThirdWitnessFound
+            - chapter_complete: CH05
+        description_zh: "完成交叉见证，并确认两人的经验不能互相覆盖。"
+        anti_exploit: "记忆转接撤回时可经物件/档案回退获得。"
+
+      - id: ACH_05_WRITE_THE_EMPTY
+        title_zh: 写下空缺
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch05.cross_witness_result, value: OPEN_DUTY }
+            - equals: { state: chapter.ch05.record_boundary, value: DECLARED_BLANK }
+        description_zh: "把责任空缺与无法填补的十七秒一并写入档案。"
+        anti_exploit: "不要求隐瞒第三见证人核心事实。"
+
+      - id: ACH_05_HAND_IT_OVER
+        title_zh: 交接不是丢下
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch05.cross_witness_result, value: CONDITIONAL_ROTATION }
+            - event: Chapter05.ExitDateRecorded
+        description_zh: "将责任写成可以退出、也必须被接住的轮值。"
+        anti_exploit: "不可通过跳过听证或无发言者确认触发。"
+
+  CH06:
+    title: 无声审判
+    entries:
+      - id: ACH_06_THE_SILENT_JUDGE
+        title_zh: 它从来听得见
+        category: discovery
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - event: Chapter06.SilentJudgeOriginConfirmed
+            - chapter_complete: CH06
+        description_zh: "确认无声审判并非听不见，而是只承认能被单一主语承担的话。"
+        anti_exploit: "通过档案、梁未对话或静默终端三条事实等价路径均可触发。"
+
+      - id: ACH_06_A_CITY_OF_NAMES
+        title_zh: 各自的名字
+        category: choice
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch06.public_testimony_mode, value: INDIVIDUAL_NAMES }
+            - event: Chapter06.PublicTestimonyConfirmed
+        description_zh: "让公共证词保持多个主体，而不压缩为一个方便处理的主语。"
+        anti_exploit: "不将个体姓名路线设为默认优选。"
+
+      - id: ACH_06_A_SHARED_TITLE
+        title_zh: 共同称呼
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch06.public_testimony_mode, value: SHARED_TITLE }
+            - event: Chapter06.SharedTitleWithdrawalRuleConfirmed
+        description_zh: "使用共同称呼，同时为每个人保留退出条件。"
+        anti_exploit: "必须记录撤回规则，不能仅因高聚合度触发。"
+
+      - id: ACH_06_READ_THE_ERASURES
+        title_zh: 读出删改
+        category: boundary
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch06.public_testimony_mode, value: PLAYER_PROXY }
+            - event: Representation.AccountabilityLogged
+        description_zh: "代读时公开解释自己删掉了什么。"
+        anti_exploit: "不鼓励代读；仅记录承担代表责任的做法。"
+
+      - id: ACH_06_ONE_BEAT_OPEN
+        title_zh: 留一拍
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - equals: { state: chapter.ch06.public_testimony_mode, value: OPEN_SILENCE }
+            - event: BlankSeat.Declared
+        description_zh: "让一处无法安全确认的身份以合法空位留在公共表达里。"
+        anti_exploit: "不以放弃三类核心证词为条件。"
+
+      - id: ACH_06_NO_SILENT_CLEARANCE
+        title_zh: 清算必须被看见
+        category: choice
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          any:
+            - equals: { state: chapter.ch06.clearance_response, value: MORATORIUM_WITH_WITNESSES }
+            - equals: { state: chapter.ch06.clearance_response, value: PUBLIC_REFUSAL }
+            - all:
+                - equals: { state: chapter.ch06.clearance_response, value: CONDITIONAL_CLEARANCE }
+                - event: Chapter06.ClearanceReviewersRecorded
+            - all:
+                - equals: { state: chapter.ch06.clearance_response, value: EMERGENCY_DELEGATION }
+                - event: Chapter06.DelegationExpiryRecorded
+        description_zh: "让清算、暂停或紧急委托都留下可追问的理由与期限。"
+        anti_exploit: "四种清算路线均可获得等价成就条件，不将任意路线标记为唯一正确。"
+
+  CH07_FIN_EP:
+    title: 归航宪章与最后一次征税
+    entries:
+      - id: ACH_07_NINE_ANSWERS
+        title_zh: 九个问题
+        category: story
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - event: Ending.ConstitutionClauseConfirmed
+            - event: Chapter07.ConstitutionFinalized
+            - count_at_least: { source: constitution.axes, count: 9 }
+        description_zh: "亲自确认一份允许被不同意的城市宪章。"
+        anti_exploit: "必须由玩家确认九轴；证据标签不能自动触发。"
+
+      - id: ACH_FIN_FIRST_RULE
+        title_zh: 第一条也要执行
+        category: story
+        visibility: visible
+        non_blocking: true
+        trigger:
+          all:
+            - event: Ending.FirstCaseResolved
+            - event: Ending.ConstitutionApplied
+        description_zh: "让宪章先落在一个具体的人身上。"
+        anti_exploit: "任一合法闻霁个案程序均可触发。"
+
+      - id: ACH_FIN_NO_PERMANENT_SEAT
+        title_zh: 不再替所有人承重
+        category: ending
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - any:
+                - equals: { state: chapter.ch07.linxun_relation_mode, value: WITNESS }
+                - equals: { state: chapter.ch07.linxun_relation_mode, value: SIBLING_MEMORY }
+                - equals: { state: chapter.ch07.linxun_relation_mode, value: DECLARED_BLANK }
+                - equals: { state: chapter.ch07.linxun_relation_mode, value: WITHDRAWN_TRACE }
+            - event: Chapter07.LinxunWithdrawalResolved
+        description_zh: "允许林珣停止作为零号席位的永久承接人。"
+        anti_exploit: "不存在“让林珣永久留下”成就或可达状态。"
+
+      - id: ACH_EP_THE_LETTER_DOES_NOT_CLOSE
+        title_zh: 信没有写完
+        category: ending
+        visibility: hidden
+        non_blocking: true
+        trigger:
+          all:
+            - event: Epilogue.LetterRead
+            - event: Epilogue.Completed
+        description_zh: "读完一封不把所有问题都填满的家书。"
+        anti_exploit: "每个城市骨架均可触发；不评价结局优劣。"
+
+quality_gates:
+  required_chapter_sets: [CH00, CH01, CH02, CH03, CH04, CH05, CH06, CH07_FIN_EP]
+  forbidden_trigger_tokens:
+    - forced_use_count
+    - local.cohabitation.tension
+    - ui_text
+    - camera_shot
+    - platform_achievement_unlocked
+  requirements:
+    - "每项成就必须有 id、title_zh、chapter set、category、visibility、non_blocking、trigger、description_zh、anti_exploit。"
+    - "每个 CH00–CH06 集合至少包含一个故事/发现成就和一个边界/选择成就。"
+    - "选择性成就不能反向成为章节入口、技能、资源或结局条款的前置。"
+    - "所有触发事件必须在 chapter contract、剧本事件表或事件目录中声明。"
+    - "所有隐藏成就必须提供无剧透的平台描述占位。"

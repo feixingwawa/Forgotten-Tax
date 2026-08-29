@@ -1,0 +1,52 @@
+local T = require("core.tests.minitest_p1")
+local EvidenceStore = require("systems.investigation.evidence_store")
+local InvestigationRunner = require("systems.investigation.investigation_runner")
+local ContractLoader = require("core.contract_loader_p1")
+local StateStore = require("core.state_store_p1")
+local EventBus = require("core.event_bus_p1")
+
+local contract = ContractLoader.LoadAll(".").contract
+local function deps()
+    local store, bus = StateStore.New(contract), EventBus.New(contract)
+    return store, bus
+end
+
+T.describe("evidence_store", function()
+    T.it("添加证据并发布 Evidence.CarriedOut", function()
+        local store, bus = deps()
+        local es = EvidenceStore.New(contract, store, bus)
+        T.assert_true(es:AddEvidence("a", { source = "market", text = "铃声", tags = {}, chapter_source = "CH01" }).ok)
+        T.assert_true(es:AddEvidence("b", { source = "ledger", text = "账本", tags = {}, chapter_source = "CH01" }).ok)
+        T.assert_eq(#bus:PersistentLog(), 2)
+    end)
+    T.it("矛盾标记写入已注册 state 并发布事件", function()
+        local store, bus = deps()
+        local es = EvidenceStore.New(contract, store, bus)
+        es:AddEvidence("a", { source = "market", text = "铃声", tags = {}, chapter_source = "CH01" })
+        es:AddEvidence("b", { source = "ledger", text = "账本", tags = {}, chapter_source = "CH01" })
+        local result = es:MarkContradiction("a", "b", "时间不一致")
+        T.assert_true(result.ok)
+        T.assert_true(contract.states["constitution.evidence_tags"] ~= nil)
+        T.assert_eq(es:GetBoard().contradictions[1].annotation, "时间不一致")
+    end)
+    T.it("未知标签状态被拦截", function()
+        local store, bus = deps()
+        local es = EvidenceStore.New(contract, store, bus)
+        local result = es:AddEvidence("a", { source = "x", text = "x", tags = { "state.not.registered" }, chapter_source = "CH01" })
+        T.assert_eq(result.ok, false)
+        T.assert_eq(result.err.code, "UNREGISTERED_STATE_TAG")
+    end)
+end)
+
+T.describe("investigation_runner", function()
+    T.it("扫描热点去重并记录证据", function()
+        local store, bus = deps()
+        local es = EvidenceStore.New(contract, store, bus)
+        local runner = InvestigationRunner.New({ store = store, evidence_store = es, hotspots = {
+            bell = { evidence_id = "a", evidence = { source = "market", text = "铃声", tags = {}, chapter_source = "CH01" } },
+        } })
+        T.assert_true(runner:Interact("bell").ok)
+        T.assert_eq(runner:Interact("bell").err.code, "ALREADY_COLLECTED")
+    end)
+end)
+return true

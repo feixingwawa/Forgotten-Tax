@@ -1,0 +1,33 @@
+{
+  "$schema": "../schemas/project.schema.json",
+  "project_id": "m_6813",
+  "author": {
+    "id": "1258759642"
+  },
+  "entry": "main.lua",
+  "version": "1.0.5",
+  "taptap_publish": {
+    "title": "遗忘税",
+    "description": "在一座「被放弃的可能性会化为公共灾害」的海上都市中，你以遗忘税吏的身份替市民裁定相互矛盾的记忆。你保存哪一种叙述，现实就会长成哪一种样子；你删去的细节也不会消失，而会成为追随你的「未被记住者」。",
+    "category": "adventure",
+    "screen_orientation": "landscape",
+    "collection_type": "sce",
+    "trial_note": "工程初始化版本：目前仅包含标题画面，叙事内核开发中。",
+    "app_platforms": "1,2",
+    "developer_id": 262699,
+    "app_id": 911138,
+    "miniapp_id": "tapmcg2lzq8llti2ft"
+  },
+  "assets": {
+    "icon": "",
+    "screenshots": [],
+    "promotional_image": ""
+  },
+  "test_qrcode": {
+    "url": "https://tapcode-sce.spark.xd.com/qrcode/m_6813_1787913504811.png",
+    "generated_at": "2026-08-28T10:38:24.961Z"
+  },
+  "metadata": {
+    "updated_at": "2026-08-28T10:38:24.961Z"
+  }
+}

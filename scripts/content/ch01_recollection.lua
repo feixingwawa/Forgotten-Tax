@@ -1,0 +1,35 @@
+return {
+    id = "CH01_RECOLLECTION_RAIN",
+    defaultViewpoint = "P1",
+    date = "1987年7月12日",
+    location = "南栈火灾现场",
+    viewpoints = {
+        {
+            id = "P1",
+            label = "厨房",
+            witness = "闻絮",
+            key = true,
+            observationId = "MEM_MOTHER",
+            text = "湿毛巾被塞进门缝，闻絮把两个人往后窗引。水龙头的滴水方向与现实相反。",
+            sensoryResidue = { "水滴声从右侧倒流", "闻絮：闻雨，把鞋穿上", "别回头" },
+        },
+        {
+            id = "P2",
+            label = "楼道",
+            witness = "周原",
+            key = true,
+            observationId = "MEM_SURVIVOR",
+            text = "视野降低，右耳被耳鸣压住。防火门先遭到外力撞击，‘不要开’只剩下半句。",
+            sensoryResidue = { "右耳持续耳鸣", "少年：闻老师，门后面有人", "金属门体撞击声" },
+        },
+        {
+            id = "P3",
+            label = "储物间",
+            witness = "闻雨痕迹",
+            key = true,
+            observationId = "MEM_DAUGHTER",
+            text = "货架下有鞋尖和铜铃反光。扫描声纹后，鞋尖消失，只留下不完整的求救。",
+            sensoryResidue = { "滴答，滴答，门口别回家", "铜铃短促回响", "妈妈，别把我交出去" },
+        },
+    },
+}

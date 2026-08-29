@@ -1,0 +1,830 @@
+schema_version: R1
+catalog_id: FT_UI_AUDIO_EVENT_CATALOG
+canon_revision: R1
+owner: audio_ui
+status: draft_for_integration
+
+# 本目录只描述表现层播放请求；不得由音频回调写入章节或 campaign 状态。
+# 所有 source_trigger 均为 UI/任务/表现解析层已验证后发出的只读通知。
+
+buses:
+  ACCESSIBILITY:
+    priority: 0
+    may_duck: [MUSIC_SCORE, MEMORY_ANOMALY, SFX_WORLD, SFX_UI]
+  VO_DIALOGUE:
+    priority: 1
+    may_duck: [MUSIC_SCORE, MEMORY_ANOMALY, SFX_WORLD]
+  UI_CRITICAL:
+    priority: 2
+    may_duck: [MUSIC_SCORE, MEMORY_ANOMALY, SFX_WORLD, SFX_UI]
+  SFX_WORLD:
+    priority: 3
+  SFX_UI:
+    priority: 4
+  MUSIC_SCORE:
+    priority: 5
+  MEMORY_ANOMALY:
+    priority: 6
+
+global_rules:
+  audio_events_write_story_state: false
+  story_events_are_read_only_inputs: true
+  foreground_ui_max_instances: 1
+  foreground_ui_merge_window_ms: 150
+  default_focus_cooldown_ms: 90
+  default_crossfade_ms: 700
+  low_sensory_mode:
+    reduce_low_frequency: true
+    disable_surprise_transients: true
+    reduce_reverse_audio: true
+    require_text_equivalent: true
+
+parameters:
+  focus_intensity:
+    type: float
+    range: [0.0, 1.0]
+    default: 0.0
+    source: presentation.focus_id
+  stability:
+    type: integer
+    range: [0, 100]
+    default: 100
+    source: presentation.recollection_stability
+  anomaly_intensity:
+    type: integer
+    range: [0, 3]
+    default: 0
+    source: presentation.anomaly_intensity
+  draft_state:
+    type: enum
+    values: [IDLE, FRAME_SELECT, OMISSION_SELECT, REVIEW, COMMITTING, ARCHIVED, CANCELLED]
+    default: IDLE
+    source: local_draft.state
+  comfort_mode:
+    type: enum
+    values: [IMMERSIVE, STANDARD, NIGHT, LOW_SENSORY, MONO_DIRECTIONAL]
+    default: STANDARD
+    source: accessibility.audio_mode
+  location_profile:
+    type: enum
+    values: [HARBOR_ARCHIVE, MARKET, DOSSIER_ROOM, KITCHEN, STAIRWELL, STORAGE, COMPILATION_DESK]
+    default: HARBOR_ARCHIVE
+    source: presentation.location_profile
+  has_continue_save:
+    type: boolean
+    default: false
+    source: savegame.has_continue_save
+
+music_states:
+  WAITING:
+    cue: MUS.MENU.WAITING.BASE
+    base_bus: MUSIC_SCORE
+    enter_when:
+      all:
+        - page: MAIN_MENU
+        - ui_state: ENTERED
+    layers:
+      - cue: MUSL.MENU.HARBOR_AIR
+        condition: always
+      - cue: MUSL.MENU.RECORD_PRESENT
+        condition: has_continue_save == true
+    exit_to:
+      OBSERVING: 1200
+      ORDERING: 700
+  OBSERVING:
+    cue: MUS.HUD.OBSERVING.BASE
+    base_bus: MUSIC_SCORE
+    enter_when:
+      all:
+        - page: EXPLORE_HUD
+        - player_control: true
+    layers:
+      - cue: MUSL.HUD.RAIN_TENSION
+        condition: focus_intensity > 0.4
+      - cue: MUSL.HUD.JAR_MEMORY
+        condition: focus_id == GLASS_JAR and anomaly_intensity > 0
+      - cue: MUS.HUD.DIALOGUE_BED
+        condition: dialogue_active == true
+    exit_to:
+      ORDERING: 600
+      DISLOCATING: 800
+      BEARING: 700
+  ORDERING:
+    cue: MUS.DOSSIER.ORDERING.BASE
+    base_bus: MUSIC_SCORE
+    enter_when:
+      any:
+        - page: DOSSIER
+        - page: EVIDENCE_BOARD
+        - page: HEARING
+    layers:
+      - cue: MUSL.DOSSIER.LINK_TENSION
+        condition: link_mode == true
+      - cue: MUSL.DOSSIER.CONFLICT_AIR
+        condition: conflict_count > 0
+    exit_to:
+      OBSERVING: 600
+      BEARING: 700
+  DISLOCATING:
+    cue: MUS.RECOLLECTION.DISLOCATING.BASE
+    base_bus: MUSIC_SCORE
+    enter_when:
+      page: RECOLLECTION
+    layers:
+      - cue: MUSL.RECOLLECTION.P1_KITCHEN
+        condition: viewpoint == P1
+      - cue: MUSL.RECOLLECTION.P2_STAIRWELL
+        condition: viewpoint == P2
+      - cue: MUSL.RECOLLECTION.P3_STORAGE
+        condition: viewpoint == P3
+      - cue: MUSL.RECOLLECTION.FIRE_TRACE
+        condition: stability < 40 and fact.fire_trace_observed == true
+    exit_to:
+      OBSERVING: 800
+  BEARING:
+    cue: MUS.COMPILATION.BEARING.BASE
+    base_bus: MUSIC_SCORE
+    enter_when:
+      any:
+        - page: COMPILATION
+        - page: COHABITATION_PERMISSION
+        - page: CONSTITUTION
+    layers:
+      - cue: MUSL.COMPILATION.FRAME_FOCUS
+        condition: draft_state in [FRAME_SELECT, OMISSION_SELECT]
+      - cue: MUSL.COMPILATION.OMISSION_VOID
+        condition: omission_selected == true
+      - cue: MUS.COMPILATION.REVIEW
+        condition: draft_state == REVIEW
+      - cue: MUS.COMPILATION.COMMIT_SILENCE
+        condition: draft_state == COMMITTING
+    exit_to:
+      ECHOING: 900
+      ORDERING: 700
+  ECHOING:
+    cue: MUS.OUTCOME.ECHOING.BASE
+    base_bus: MUSIC_SCORE
+    enter_when:
+      any:
+        - page: CHAPTER_OUTCOME
+        - page: EPILOGUE
+    layers:
+      - cue: MUSL.OUTCOME.DEBT_NAMELESS
+        condition: debt_profile contains NAMELESS
+      - cue: MUSL.OUTCOME.DEBT_SILENCE
+        condition: debt_profile contains SILENCE
+      - cue: MUSL.OUTCOME.DEBT_WHITE_FIRE
+        condition: debt_profile contains WHITE_FIRE
+      - cue: MUSL.OUTCOME.DEBT_REVERSE_RAIN
+        condition: debt_profile contains REVERSE_RAIN
+    exit_to:
+      WAITING: 1200
+      OBSERVING: 900
+
+# event_type：ui 为表现层瞬态；stable_story 为订阅到 EventDispatcher 的稳定事件；system 为加载／设置。
+events:
+  - id: UI.MENU.ENTER
+    event_type: ui
+    source_trigger: MainMenu.OnEntered
+    page: MAIN_MENU
+    playback:
+      cue: UI.MENU.ENTER
+      bus: SFX_UI
+      variants: 2
+      cooldown_ms: 0
+      interrupt: false
+    music_command:
+      set_state: WAITING
+      fade_ms: 2000
+    parameters: [comfort_mode, has_continue_save, location_profile]
+    accessibility_key: FT.A11Y.AUDIO.MENU_ENTER
+
+  - id: UI.MENU.FOCUS
+    event_type: ui
+    source_trigger: MenuNavigation.OnFocusChanged
+    page: MAIN_MENU
+    playback:
+      cue: UI.MENU.FOCUS
+      bus: SFX_UI
+      variants: 4
+      cooldown_ms: 90
+      interrupt: true
+      concurrency_group: UI_FOREGROUND_FOCUS
+    payload_whitelist: [item_id, is_default_focus]
+    accessibility_key: FT.A11Y.AUDIO.FOCUS_ITEM
+
+  - id: UI.MENU.SELECT_CONTINUE
+    event_type: ui
+    source_trigger: MainMenu.OnContinueSelected
+    page: MAIN_MENU
+    playback:
+      cue: UI.MENU.SELECT_CONTINUE
+      bus: UI_CRITICAL
+      variants: 2
+      cooldown_ms: 500
+      interrupt: false
+    music_command:
+      transition_cue: MUS.MENU.EXIT_TO_CHAPTER
+      target_state: OBSERVING
+      fade_ms: 1200
+    payload_whitelist: [checkpoint_id, chapter_id]
+    accessibility_key: FT.A11Y.AUDIO.CONTINUE_SELECTED
+
+  - id: UI.MENU.SELECT_SECONDARY
+    event_type: ui
+    source_trigger: MainMenu.OnSecondarySelected
+    page: MAIN_MENU
+    playback:
+      cue: UI.MENU.SELECT_SECONDARY
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 160
+      interrupt: true
+    payload_whitelist: [item_id]
+    accessibility_key: FT.A11Y.AUDIO.SUBMENU_OPENED
+
+  - id: UI.MENU.BACK
+    event_type: ui
+    source_trigger: MenuStack.OnBack
+    page: MAIN_MENU
+    playback:
+      cue: UI.MENU.BACK
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 160
+      interrupt: true
+    accessibility_key: FT.A11Y.AUDIO.SUBMENU_CLOSED
+
+  - id: UI.MENU.IDLE_PULSE
+    event_type: system
+    source_trigger: MainMenuIdleScheduler.OnPulseEligible
+    page: MAIN_MENU
+    conditions:
+      all:
+        - elapsed_idle_seconds: '>= 20'
+        - anomaly_intensity: '> 0'
+        - dialogue_active: false
+    playback:
+      cue: UI.MENU.IDLE_PULSE
+      bus: MEMORY_ANOMALY
+      variants: 4
+      cooldown_ms: 20000
+      interrupt: true
+    music_command:
+      one_shot_layer: MUSL.MENU.MEMORY_PULSE
+    accessibility_key: FT.A11Y.AUDIO.MEMORY_PULSE
+
+  - id: UI.HUD.FOCUS_ENTER
+    event_type: ui
+    source_trigger: InteractionFocus.OnEnter
+    page: EXPLORE_HUD
+    playback:
+      cue: UI.HUD.FOCUS_ENTER
+      bus: SFX_UI
+      variants: 4
+      cooldown_ms: 90
+      interrupt: true
+      concurrency_group: UI_FOREGROUND_FOCUS
+    parameters: [focus_intensity, comfort_mode]
+    payload_whitelist: [object_id, object_material, source_mode]
+    accessibility_key: FT.A11Y.AUDIO.FOCUS_OBJECT
+
+  - id: UI.HUD.FOCUS_EXIT
+    event_type: ui
+    source_trigger: InteractionFocus.OnExit
+    page: EXPLORE_HUD
+    playback:
+      cue: UI.HUD.FOCUS_EXIT
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 90
+      interrupt: true
+    accessibility_key: FT.A11Y.AUDIO.FOCUS_EXITED
+
+  - id: SFX.HUD.OBJECT.GLASS_JAR
+    event_type: ui
+    source_trigger: Interactable.OnObserved
+    page: EXPLORE_HUD
+    conditions:
+      object_id: GLASS_JAR
+    playback:
+      cue: SFX.HUD.OBJECT.GLASS_JAR
+      bus: SFX_WORLD
+      variants: 3
+      cooldown_ms: 800
+      interrupt: false
+      spatial: true
+    memory_layer:
+      bus: MEMORY_ANOMALY
+      cue: MEM.HUD.GLASS_JAR_PULSE
+      condition: anomaly_intensity > 0
+    parameters: [anomaly_intensity, comfort_mode]
+    payload_whitelist: [object_position, observation_id]
+    accessibility_key: FT.A11Y.AUDIO.GLASS_JAR_OBSERVED
+
+  - id: SFX.HUD.OBJECT.BRASS_BELL
+    event_type: ui
+    source_trigger: Interactable.OnObserved
+    page: EXPLORE_HUD
+    conditions:
+      object_id: BRASS_BELL
+    playback:
+      cue: SFX.HUD.OBJECT.BRASS_BELL
+      bus: SFX_WORLD
+      variants: 4
+      cooldown_ms: 700
+      interrupt: false
+      spatial: true
+    accessibility_key: FT.A11Y.AUDIO.BRASS_BELL_OBSERVED
+
+  - id: UI.HUD.EVIDENCE_ADDED
+    event_type: ui
+    source_trigger: EvidencePresenter.OnAddedToRail
+    page: EXPLORE_HUD
+    playback:
+      cue: UI.HUD.EVIDENCE_ADDED
+      bus: SFX_UI
+      variants: 4
+      cooldown_ms: 300
+      interrupt: false
+    payload_whitelist: [evidence_id, source_mode]
+    accessibility_key: FT.A11Y.AUDIO.EVIDENCE_ADDED
+
+  - id: UI.HUD.OPEN_DOSSIER
+    event_type: ui
+    source_trigger: HUDShortcut.OnDossierOpened
+    page: EXPLORE_HUD
+    playback:
+      cue: UI.HUD.OPEN_DOSSIER
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 400
+      interrupt: false
+    music_command:
+      set_state: ORDERING
+      fade_ms: 600
+    accessibility_key: FT.A11Y.AUDIO.DOSSIER_OPENED
+
+  - id: UI.HUD.OPEN_DEBT
+    event_type: ui
+    source_trigger: HUDShortcut.OnDebtOpened
+    page: EXPLORE_HUD
+    playback:
+      cue: UI.HUD.OPEN_DEBT
+      bus: UI_CRITICAL
+      variants: 2
+      cooldown_ms: 600
+      interrupt: true
+    parameters: [comfort_mode]
+    accessibility_key: FT.A11Y.AUDIO.DEBT_OPENED
+
+  - id: UI.HUD.VOICE_OPEN
+    event_type: ui
+    source_trigger: VoiceChannel.OnOpened
+    page: EXPLORE_HUD
+    playback:
+      cue: UI.HUD.VOICE_OPEN
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 300
+      interrupt: true
+    ducking:
+      target_buses: [MUSIC_SCORE, MEMORY_ANOMALY]
+      amount_db: -4
+      release_ms: 800
+    accessibility_key: FT.A11Y.AUDIO.VOICE_CHANNEL_OPEN
+
+  - id: UI.DOSSIER.OPEN
+    event_type: ui
+    source_trigger: Dossier.OnOpened
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.OPEN
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 500
+      interrupt: false
+    music_command:
+      set_state: ORDERING
+      fade_ms: 500
+    accessibility_key: FT.A11Y.AUDIO.DOSSIER_OPENED
+
+  - id: UI.DOSSIER.CARD_FOCUS
+    event_type: ui
+    source_trigger: EvidenceCard.OnFocusChanged
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.CARD_FOCUS
+      bus: SFX_UI
+      variants: 5
+      cooldown_ms: 90
+      interrupt: true
+      concurrency_group: UI_FOREGROUND_FOCUS
+    payload_whitelist: [evidence_id, evidence_material, source_mode]
+    accessibility_key: FT.A11Y.AUDIO.FOCUS_EVIDENCE
+
+  - id: UI.DOSSIER.SOURCE_EXPAND
+    event_type: ui
+    source_trigger: EvidenceCard.OnSourceExpanded
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.SOURCE_EXPAND
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 150
+      interrupt: true
+    accessibility_key: FT.A11Y.AUDIO.SOURCE_EXPANDED
+
+  - id: UI.DOSSIER.LINK_BEGIN
+    event_type: ui
+    source_trigger: EvidenceBoard.OnLinkModeEntered
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.LINK_BEGIN
+      bus: SFX_UI
+      variants: 2
+      cooldown_ms: 200
+      interrupt: true
+    music_command:
+      set_layer: MUSL.DOSSIER.LINK_TENSION
+      enabled: true
+    accessibility_key: FT.A11Y.AUDIO.LINK_MODE_ENTERED
+
+  - id: UI.DOSSIER.LINK_CREATE
+    event_type: ui
+    source_trigger: EvidenceBoard.OnLinkCreated
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.LINK_CREATE
+      bus: SFX_UI
+      variants: 4
+      cooldown_ms: 240
+      interrupt: false
+    payload_whitelist: [from_evidence_id, to_evidence_id, relation_type]
+    accessibility_key: FT.A11Y.AUDIO.LINK_CREATED
+
+  - id: UI.DOSSIER.LINK_REMOVE
+    event_type: ui
+    source_trigger: EvidenceBoard.OnLinkRemoved
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.LINK_REMOVE
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 160
+      interrupt: true
+    payload_whitelist: [from_evidence_id, to_evidence_id]
+    accessibility_key: FT.A11Y.AUDIO.LINK_REMOVED
+
+  - id: UI.DOSSIER.CONFLICT_MARK
+    event_type: ui
+    source_trigger: EvidenceBoard.OnConflictMarked
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.CONFLICT_MARK
+      bus: UI_CRITICAL
+      variants: 3
+      cooldown_ms: 300
+      interrupt: false
+    music_command:
+      set_layer: MUSL.DOSSIER.CONFLICT_AIR
+      enabled: true
+    payload_whitelist: [evidence_ids, reason_key]
+    accessibility_key: FT.A11Y.AUDIO.CONFLICT_MARKED
+
+  - id: UI.DOSSIER.AUDITION_START
+    event_type: ui
+    source_trigger: EvidenceAudition.OnStarted
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.AUDITION_START
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 300
+      interrupt: true
+    ducking:
+      target_buses: [MUSIC_SCORE, MEMORY_ANOMALY]
+      amount_db: -5
+      release_ms: 700
+    accessibility_key: FT.A11Y.AUDIO.AUDITION_STARTED
+
+  - id: UI.DOSSIER.LINEAR_ACCESS
+    event_type: ui
+    source_trigger: EvidenceBoard.OnLinearAccessEnabled
+    page: EVIDENCE_BOARD
+    playback:
+      cue: UI.DOSSIER.LINEAR_ACCESS
+      bus: ACCESSIBILITY
+      variants: 2
+      cooldown_ms: 300
+      interrupt: true
+    accessibility_key: FT.A11Y.AUDIO.LINEAR_ACCESS_ENABLED
+
+  - id: UI.RECOLLECTION.ENTER
+    event_type: ui
+    source_trigger: Recollection.OnEntered
+    page: RECOLLECTION
+    playback:
+      cue: UI.RECOLLECTION.ENTER
+      bus: MEMORY_ANOMALY
+      variants: 3
+      cooldown_ms: 500
+      interrupt: false
+    music_command:
+      set_state: DISLOCATING
+      fade_ms: 800
+    parameters: [stability, anomaly_intensity, comfort_mode]
+    accessibility_key: FT.A11Y.AUDIO.RECOLLECTION_ENTERED
+
+  - id: UI.RECOLLECTION.VIEWPOINT_CHANGE
+    event_type: ui
+    source_trigger: Recollection.OnViewpointChanged
+    page: RECOLLECTION
+    playback:
+      cue: UI.RECOLLECTION.VIEWPOINT_CHANGE
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 500
+      interrupt: false
+    music_command:
+      swap_layer_group: RECOLLECTION_VIEWPOINT
+      crossfade_ms: 600
+    parameters: [stability, comfort_mode]
+    payload_whitelist: [viewpoint]
+    accessibility_key: FT.A11Y.AUDIO.VIEWPOINT_CHANGED
+
+  - id: UI.RECOLLECTION.SCAN_BEGIN
+    event_type: ui
+    source_trigger: RecollectionScan.OnStarted
+    page: RECOLLECTION
+    playback:
+      cue: UI.RECOLLECTION.SCAN_BEGIN
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 400
+      interrupt: true
+    parameters: [focus_intensity, stability]
+    accessibility_key: FT.A11Y.AUDIO.SCAN_STARTED
+
+  - id: UI.RECOLLECTION.SCAN_FOUND
+    event_type: ui
+    source_trigger: RecollectionScan.OnFactObserved
+    page: RECOLLECTION
+    playback:
+      cue: UI.RECOLLECTION.SCAN_FOUND
+      bus: UI_CRITICAL
+      variants: 3
+      cooldown_ms: 500
+      interrupt: false
+    payload_whitelist: [fact_id, source_mode]
+    accessibility_key: FT.A11Y.AUDIO.FACT_OBSERVED
+
+  - id: UI.RECOLLECTION.STABILITY_STEP
+    event_type: ui
+    source_trigger: Recollection.OnStabilityBandChanged
+    page: RECOLLECTION
+    playback:
+      cue: null
+      bus: MEMORY_ANOMALY
+      variants: 0
+      cooldown_ms: 0
+      interrupt: true
+    music_command:
+      update_state_parameter: stability
+    parameters: [stability, comfort_mode]
+    accessibility_key: FT.A11Y.AUDIO.STABILITY_CHANGED
+
+  - id: UI.RECOLLECTION.EXIT
+    event_type: ui
+    source_trigger: Recollection.OnExitedByPlayer
+    page: RECOLLECTION
+    playback:
+      cue: UI.RECOLLECTION.EXIT
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 500
+      interrupt: false
+    music_command:
+      set_state: OBSERVING
+      fade_ms: 800
+    accessibility_key: FT.A11Y.AUDIO.RECOLLECTION_EXITED
+
+  - id: CRIT.RECOLLECTION.COLLAPSE
+    event_type: ui
+    source_trigger: Recollection.OnStabilityCollapsed
+    page: RECOLLECTION
+    conditions:
+      stability: '<= 14'
+    playback:
+      cue: CRIT.RECOLLECTION.COLLAPSE
+      bus: UI_CRITICAL
+      variants: 2
+      cooldown_ms: 1000
+      interrupt: false
+    music_command:
+      set_state: OBSERVING
+      fade_ms: 800
+    accessibility_key: FT.A11Y.AUDIO.RECOLLECTION_COLLAPSED
+
+  - id: UI.COMPILATION.FRAME_SELECT
+    event_type: ui
+    source_trigger: Compilation.OnFrameSelected
+    page: COMPILATION
+    playback:
+      cue: UI.COMPILATION.FRAME_SELECT
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 180
+      interrupt: true
+    parameters: [draft_state]
+    payload_whitelist: [frame_id]
+    accessibility_key: FT.A11Y.AUDIO.FRAME_SELECTED
+
+  - id: UI.COMPILATION.FRAME_CHANGE
+    event_type: ui
+    source_trigger: Compilation.OnFrameChanged
+    page: COMPILATION
+    playback:
+      cue: UI.COMPILATION.FRAME_CHANGE
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 220
+      interrupt: true
+    payload_whitelist: [from_frame_id, to_frame_id]
+    accessibility_key: FT.A11Y.AUDIO.FRAME_CHANGED
+
+  - id: UI.COMPILATION.OMISSION_SELECT
+    event_type: ui
+    source_trigger: Compilation.OnOmissionSelected
+    page: COMPILATION
+    playback:
+      cue: UI.COMPILATION.OMISSION_SELECT
+      bus: UI_CRITICAL
+      variants: 3
+      cooldown_ms: 260
+      interrupt: false
+    music_command:
+      set_layer: MUSL.COMPILATION.OMISSION_VOID
+      enabled: true
+    payload_whitelist: [omission_id, debt_profile]
+    accessibility_key: FT.A11Y.AUDIO.OMISSION_SELECTED
+
+  - id: UI.COMPILATION.OMISSION_AUDITION
+    event_type: ui
+    source_trigger: CompilationAudition.OnStarted
+    page: COMPILATION
+    playback:
+      cue: UI.COMPILATION.OMISSION_AUDITION
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 300
+      interrupt: true
+    ducking:
+      target_buses: [MUSIC_SCORE, MEMORY_ANOMALY]
+      amount_db: -5
+      release_ms: 800
+    accessibility_key: FT.A11Y.AUDIO.OMISSION_AUDITION_STARTED
+
+  - id: UI.COMPILATION.REVIEW_OPEN
+    event_type: ui
+    source_trigger: Compilation.OnReviewOpened
+    page: COMPILATION
+    playback:
+      cue: UI.COMPILATION.REVIEW_OPEN
+      bus: SFX_UI
+      variants: 2
+      cooldown_ms: 400
+      interrupt: false
+    music_command:
+      set_state: BEARING
+      set_layer: MUS.COMPILATION.REVIEW
+      enabled: true
+    parameters: [draft_state]
+    accessibility_key: FT.A11Y.AUDIO.REVIEW_OPENED
+
+  - id: CRIT.COMPILATION.COMMIT_BEGIN
+    event_type: ui
+    source_trigger: Compilation.OnCommitIntentStarted
+    page: COMPILATION
+    playback:
+      cue: CRIT.COMPILATION.COMMIT_BEGIN
+      bus: UI_CRITICAL
+      variants: 2
+      cooldown_ms: 1000
+      interrupt: false
+    music_command:
+      set_layer: MUS.COMPILATION.COMMIT_SILENCE
+      enabled: true
+    ducking:
+      target_buses: [MUSIC_SCORE, MEMORY_ANOMALY, SFX_WORLD, SFX_UI]
+      amount_db: -8
+      release_ms: 300
+    parameters: [draft_state, comfort_mode]
+    accessibility_key: FT.A11Y.AUDIO.COMMIT_IN_PROGRESS
+
+  - id: CRIT.COMPILATION.ARCHIVE_DONE
+    event_type: stable_story
+    source_trigger: EventDispatcher.OnDispatched
+    page: COMPILATION
+    conditions:
+      story_event_id: Chapter01.CompilationConfirmed
+    playback:
+      cue: CRIT.COMPILATION.ARCHIVE_DONE
+      bus: UI_CRITICAL
+      variants: 2
+      cooldown_ms: 0
+      interrupt: false
+      idempotency_scope: story_event_id
+    music_command:
+      set_state: ECHOING
+      transition_cue: MUS.COMPILATION.ECHO
+      fade_ms: 900
+    payload_whitelist: [chapter_id, decision_id, debt_profile]
+    accessibility_key: FT.A11Y.AUDIO.RECORD_ARCHIVED
+
+  - id: CRIT.COMPILATION.COMMIT_FAILED
+    event_type: system
+    source_trigger: OutcomeCommitter.OnValidationFailed
+    page: COMPILATION
+    playback:
+      cue: CRIT.COMPILATION.COMMIT_FAILED
+      bus: UI_CRITICAL
+      variants: 2
+      cooldown_ms: 500
+      interrupt: false
+    music_command:
+      set_state: BEARING
+      fade_ms: 200
+    accessibility_key: FT.A11Y.AUDIO.RECORD_NOT_WRITTEN
+
+  - id: UI.COMPILATION.CANCEL
+    event_type: ui
+    source_trigger: Compilation.OnCommitIntentCancelled
+    page: COMPILATION
+    playback:
+      cue: UI.COMPILATION.CANCEL
+      bus: SFX_UI
+      variants: 3
+      cooldown_ms: 180
+      interrupt: true
+    music_command:
+      set_state: BEARING
+      fade_ms: 180
+    accessibility_key: FT.A11Y.AUDIO.COMMIT_CANCELLED
+
+  - id: UI.SETTINGS.AUDIO_MODE_CHANGED
+    event_type: system
+    source_trigger: AccessibilitySettings.OnAudioModeChanged
+    page: GLOBAL
+    playback:
+      cue: null
+      bus: ACCESSIBILITY
+      variants: 0
+      cooldown_ms: 0
+      interrupt: true
+    music_command:
+      update_state_parameter: comfort_mode
+    payload_whitelist: [comfort_mode]
+    accessibility_key: FT.A11Y.AUDIO.MODE_CHANGED
+
+  - id: UI.ACCESSIBILITY.ANNOUNCE
+    event_type: system
+    source_trigger: AccessibilityAnnouncer.OnRequested
+    page: GLOBAL
+    playback:
+      cue: null
+      bus: ACCESSIBILITY
+      variants: 0
+      cooldown_ms: 0
+      interrupt: true
+    payload_whitelist: [localization_key, priority]
+    accessibility_key: passthrough
+
+  - id: STORY.PRESENTATION.DEBT_PROFILE_UPDATED
+    event_type: stable_story
+    source_trigger: PresentationResolver.OnProfileResolved
+    page: GLOBAL
+    playback:
+      cue: null
+      bus: MEMORY_ANOMALY
+      variants: 0
+      cooldown_ms: 0
+      interrupt: true
+      idempotency_scope: story_event_id
+    music_command:
+      update_state_parameter: debt_profile
+    payload_whitelist: [debt_profile, accessibility_fallbacks]
+    accessibility_key: FT.A11Y.AUDIO.DEBT_PROFILE_CHANGED
+
+validation:
+  required_event_fields: [id, event_type, source_trigger, playback, accessibility_key]
+  allowed_event_types: [ui, stable_story, system]
+  allowed_pages: [MAIN_MENU, EXPLORE_HUD, EVIDENCE_BOARD, RECOLLECTION, COMPILATION, GLOBAL]
+  forbidden_payload_fields:
+    - raw_campaign_state
+    - local_puzzle_value
+    - camera_label
+    - ui_click_count
+    - achievement_status
+  stable_story_requires_idempotency_scope: true
+  cue_null_requires_music_or_accessibility_command: true

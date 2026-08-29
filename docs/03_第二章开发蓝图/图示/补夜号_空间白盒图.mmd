@@ -1,0 +1,56 @@
+flowchart TB
+    subgraph L0[上甲板：抵达、撤离与晨港演出]
+        direction LR
+        A0[外港栈桥\n登船检查] --- A1[船艉甲板\n巡逻艇压力区]
+        A1 --- A2[中央露天甲板\n未被记住者显形]
+        A2 --- A3[船艏观察台\n录音交付：洛斐]
+        A2 --- A4[左舷航图桌\n录音交付：岑遥]
+        A2 --- A5[右舷扩音桅\n录音交付：盛鹭]
+    end
+
+    subgraph L1[主甲板：拍卖前厅与社会探索核心]
+        direction LR
+        B0[舷梯门厅\n身份分流] --- B1[前厅中央\n苏枕 / 白帆投影]
+        B1 --- B2[试听舱 ×3\n睡意状态]
+        B1 --- B3[借潮账册台\n唐帛线索]
+        B1 --- B4[航图角落\n岑遥]
+        B1 --- B5[工牌模型\n盛鹭]
+        B1 --- B6[服务走廊\n捷径 / 氛围对话]
+    end
+
+    subgraph L2[下舱：主冲突与裁定空间]
+        direction LR
+        C0[拍卖厅入口\n钟声触发] --- C1[半圆观席\n乘客群像]
+        C1 --- C2[中央睡眠钟\n余述入口]
+        C2 --- C3[盛鹭问询位]
+        C2 --- C4[唐帛问询位]
+        C2 --- C5[岑遥问询位]
+        C2 --- C6[编纂航线台\n三种定稿]
+    end
+
+    subgraph L3[余述层：无梦十七分钟，非实体船舱]
+        direction LR
+        D0[旧灯船甲板\n进入点] --- D1[P1 救生圈]
+        D1 --- D2[P2 工牌盒]
+        D2 --- D3[P3 信号旗]
+        D3 --- D4[P4 地图筒]
+        D4 --- D5[父女双视角\n节拍叠合]
+        D5 --- D6[回归睡眠钟]
+    end
+
+    A0 --> B0
+    B0 --> B1
+    B1 --> C0
+    C0 --> C2
+    C2 --> D0
+    D6 --> C6
+    C6 --> A1
+
+    classDef arrival fill:#1d4153,stroke:#7dd3fc,color:#ffffff
+    classDef explore fill:#45384f,stroke:#d8b4fe,color:#ffffff
+    classDef critical fill:#613d32,stroke:#f4b860,color:#ffffff
+    classDef memory fill:#264d49,stroke:#8be0cf,color:#ffffff
+    class A0,A1,A2,A3,A4,A5 arrival
+    class B0,B1,B2,B3,B4,B5,B6 explore
+    class C0,C1,C2,C3,C4,C5,C6 critical
+    class D0,D1,D2,D3,D4,D5,D6 memory

@@ -1,0 +1,27 @@
+local T = require("core.tests.minitest_p1")
+local CH02 = require("systems.ch02_runner")
+
+T.describe("CH02 vertical slice", function()
+    local function runner()
+        return CH02.New({}, {})
+    end
+    T.it("T00-T10 主线可达", function()
+        local r = runner(); r:Start(); r:ChooseEntry("BUYER"); r:ContactOriginalHolder(); r:OpenAuction()
+        r:AnswerQuestion("CEN"); r:AnswerQuestion("SHENG"); r:AnswerQuestion("TANG"); r:EnterSleepClock()
+        r:Sample("P3"); r:Sample("P1"); r:Sample("P4"); r:Sample("P2"); r:CompleteDualView()
+        r:ChooseDecree("COMMON_LICENSE"); local state = r:ChooseCustodian("CENYAO")
+        T.assert_eq(state.node, "COMPLETE")
+        T.assert_true(state.ch03_unlocked)
+    end)
+    T.it("采样允许任意顺序", function()
+        local r = runner(); r:Start(); r:ChooseEntry("OFFICIAL"); r:ContactOriginalHolder(); r:OpenAuction(); r:TimeoutQuestions(); r:EnterSleepClock()
+        for _, point in ipairs({ "P4", "P2", "P1", "P3" }) do r:Sample(point) end
+        T.assert_eq(r:State().node, "T07")
+    end)
+    T.it("问询超时提供 fallback", function()
+        local r = runner(); r:Start(); r:ChooseEntry("HE_BRANCH"); r:ContactOriginalHolder(); r:OpenAuction(); r:TimeoutQuestions()
+        T.assert_true(r:State().questions.SHENG)
+        T.assert_eq(r:State().node, "T05")
+    end)
+end)
+return true

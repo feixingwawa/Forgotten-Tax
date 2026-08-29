@@ -1,0 +1,25 @@
+local T = require("core.tests.minitest")
+local ContractLoader = require("core.contract_loader")
+local StateStore = require("core.state_store")
+local ConditionEvaluator = require("core.condition_evaluator")
+local contract = ContractLoader.LoadAll(".").contract
+local store = StateStore.New(contract)
+store:Set("chapter.ch00.hezhi_contact_basis", "SHARED_WITNESS")
+local reader = { Get = function(_, id) return store:Get(id) end, Has = function(_, id) return store:Has(id) end }
+
+T.describe("condition_evaluator", function()
+    T.it("equals/any_of", function()
+        T.assert_true(ConditionEvaluator.Eval({ "equals", "chapter.ch00.hezhi_contact_basis", "SHARED_WITNESS" }, reader))
+        T.assert_true(ConditionEvaluator.Eval({ "any_of", "chapter.ch00.hezhi_contact_basis", { "OFFICIAL_REFERRAL", "SHARED_WITNESS" } }, reader))
+    end)
+    T.it("not/and/or", function()
+        T.assert_eq(ConditionEvaluator.Eval({ "not", { "equals", "chapter.ch00.hezhi_contact_basis", "SHARED_WITNESS" } }, reader), false)
+        T.assert_eq(ConditionEvaluator.Eval({ "and", {{ "equals", "chapter.ch00.hezhi_contact_basis", "SHARED_WITNESS" }, { "equals", "chapter.ch00.hezhi_contact_basis", "BAD" }} }, reader), false)
+    end)
+    T.it("未注册引用返回错误", function()
+        local value, err = ConditionEvaluator.Eval({ "equals", "state.not.registered", "x" }, reader)
+        T.assert_eq(value, nil)
+        T.assert_eq(err.code, "UNREGISTERED_IN_EXPR")
+    end)
+end)
+return true

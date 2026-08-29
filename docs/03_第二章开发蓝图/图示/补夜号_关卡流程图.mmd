@@ -1,0 +1,67 @@
+flowchart TD
+    A[CH02 开始：外港旧煤栈] --> B{选择登船身份}
+    B -->|买家| C1[前厅：试听舱开放]
+    B -->|监察员| C2[前厅：唐帛提前警觉]
+    B -->|运送者| C3[前厅：贺枝主动接触]
+    C1 --> D[前厅自由探索]
+    C2 --> D
+    C3 --> D
+
+    D --> E1[可选：试听舱\nSLEEP_DEBT +1]
+    D --> E2[可选：夜班借潮账册\nCLUE_LEDGER]
+    D --> E3[可选：岑遥航图\nCLUE_MAP]
+    D --> E4[可选：父亲工牌系带\nCLUE_RIBBON]
+    D --> E5[可选：起重机模型\n名单预告]
+    D --> E6[可选：帆幕投影\n林珣笔迹]
+    E1 --> F[满足主线前置：\n与岑遥交谈 或 调查航图/系带]
+    E2 --> F
+    E3 --> F
+    E4 --> F
+    E5 --> F
+    E6 --> F
+    D --> F
+
+    F --> G[压轴货物开拍]
+    G --> H[三方环形问询：\n盛鹭 / 唐帛 / 岑遥]
+    H --> I{完成三段问询\n或停留 8 分钟}
+    I --> J[共眠偏差：\n工人昏倒 / 玩家睡意拉扯]
+    J --> K[进入余述：无梦十七分钟]
+
+    K --> L1[采样 P1：救生圈\n名单 1-8]
+    K --> L2[采样 P2：工牌盒\n名单 9-16]
+    K --> L3[采样 P3：信号旗\n名单 17-24]
+    K --> L4[采样 P4：地图筒\n名单 25-31 + CLUE_BEAT]
+    L1 --> M[四处采样完成]
+    L2 --> M
+    L3 --> M
+    L4 --> M
+    M --> N[双视角叠合：\n岑遥 / 岑佃]
+    N --> O[回到拍卖厅：\n梁未下达封存命令]
+
+    O --> P{定稿：无梦十七分钟归属}
+    P -->|A 私人归还| Q1[岑遥取回原物\n夜班转向轮休缺口]
+    P -->|B 共益许可| Q2[三方共管夜眠\n建立申请簿]
+    P -->|C 公开证据| Q3[睡眠效应停止\n31 人名单公开]
+    Q1 --> R{选择并执行潮息扣取}
+    Q2 --> R
+    Q3 --> R
+
+    R --> S[巡逻艇接近：甲板撤离]
+    S --> T{交付林珣录音残片}
+    T -->|洛斐| U1[强化档案破解线]
+    T -->|岑遥| U2[强化灯船探索线]
+    T -->|盛鹭| U3[强化港区联合行动线]
+    U1 --> V[未被记住者二次现身]
+    U2 --> V
+    U3 --> V
+    V --> W[清晨靠岸：\n归航名单线索]
+    W --> X[CH02 完成 → CH03]
+
+    classDef critical fill:#173b4c,stroke:#75d3e6,color:#ffffff
+    classDef optional fill:#39364f,stroke:#d1b5ff,color:#ffffff
+    classDef choice fill:#644634,stroke:#f6c273,color:#ffffff
+    classDef ending fill:#2f5543,stroke:#a6e3b3,color:#ffffff
+    class A,F,G,H,J,K,M,N,O,S,V,W,X critical
+    class E1,E2,E3,E4,E5,E6 optional
+    class B,P,R,T choice
+    class Q1,Q2,Q3,U1,U2,U3 ending

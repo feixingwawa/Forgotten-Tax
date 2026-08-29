@@ -1,0 +1,467 @@
+# 《遗忘税》CH05–FIN 状态接口与验收规格
+# 使用方式：作为 Global_State_Registry_Draft.yaml 的 R1.1 增补草案。
+# 这不是引擎代码；技术可据此生成数据表/JSON Schema/ScriptableObject。
+
+registry_patch:
+  id: forgotten-tax-ch05-fin-contracts
+  base_registry: docs/00_治理与正典/state/Global_State_Registry_Draft.yaml
+  base_schema_version: 1.0.0
+  target_schema_version: 1.1.0
+  canon_revision: R1
+  status: Draft
+  intent:
+    - "补齐 CH05、CH06、CH07、FIN 与 EP 的 campaign state。"
+    - "修复 base registry 已引用但未声明的 chapter.ch06.public_testimony_mode。"
+    - "将 constitution.axes 从通用四值枚举改为逐轴明确的 clause ID，避免语义漂移。"
+
+contract_rules:
+  - "任何 CH05–CH07 状态均以 ChapterOutcome 写入；后续章节不得读取 local.* 变量。"
+  - "历史状态只能解锁 constitution.evidence_tags、发言者、表演标签与条款措辞；不能替玩家直接写 constitution.axes。"
+  - "每一个无法取得完整许可的路径，必须提供事实等价的低风险回退。"
+  - "所有关系性后果写入角色/会话日志，不得转化为主线软锁。"
+  - "结局解析必须先读取玩家显式确认的 constitution.axes，再读取证据和关系。"
+
+# -----------------------------------------------------------------------------
+# 新增枚举
+# -----------------------------------------------------------------------------
+enums:
+  ch05_cross_witness_result:
+    display_name: CH05 交叉见证责任结构
+    values:
+      DISTRIBUTED_DUTY: 多方按可见部分共同承担
+      SINGLE_BEARER: 一人签署最终责任，另一人保留见证附件
+      CONDITIONAL_ROTATION: 责任按时段、行为和退出条件轮值
+      OPEN_DUTY: 公开责任空缺，拒绝伪造唯一责任人
+
+  ch05_record_boundary:
+    display_name: CH05 见证档案边界
+    values:
+      SEPARATE_RECORDS: 双方证词分别保存，仅建立互引
+      LINKED_RECORDS: 双方同意以链接卷宗共同审查
+      DECLARED_BLANK: 关键关系保留合法空白
+
+  ch06_public_testimony_mode:
+    display_name: CH06 公共证词形式
+    values:
+      INDIVIDUAL_NAMES: 各自姓名
+      SHARED_TITLE: 共同称呼
+      PLAYER_PROXY: 林澈受限代读
+      OPEN_SILENCE: 保持一拍空白
+
+  ch06_clearance_response:
+    display_name: CH06 总清算临时处理
+    values:
+      MORATORIUM_WITH_WITNESSES: 有见证期的暂停
+      CONDITIONAL_CLEARANCE: 透明且可复审的有限清算
+      PUBLIC_REFUSAL: 公开拒绝总清算
+      EMERGENCY_DELEGATION: 公开审计下的紧急委托
+
+  ch07_linxun_relation_mode:
+    display_name: 林珣解除零号席位的关系形式
+    values:
+      WITNESS: 从唯一承接人转为并列见证者
+      SIBLING_MEMORY: 保留私密姐弟记忆，不进入公共档案
+      DECLARED_BLANK: 以合法空白拒绝占有其身份
+      WITHDRAWN_TRACE: 撤回公共影响，仅保留不可篡改退出痕迹
+
+  private_memory_clause:
+    values: [NO_EXPROPRIATION, SCOPED_SHARING, PUBLIC_TESTIMONY, DECLARED_BLANK]
+
+  withdrawal_right_clause:
+    values: [IMMEDIATE_WITHDRAWAL, TRACE_PRESERVING_WITHDRAWAL, JOINT_REVIEW_WITHDRAWAL, TIME_LIMITED_WITHDRAWAL]
+
+  public_safety_limit_clause:
+    values: [MINIMUM_RESTRAINT, REVIEWABLE_SEAL, TRANSPARENT_EMERGENCY, NEVER_ERASE_TESTIMONY]
+
+  victim_priority_clause:
+    values: [DIRECTLY_AFFECTED_FIRST, ORIGINAL_HOLDER_FIRST, JOINT_WITNESS_FIRST, SAFE_SILENCE_FIRST]
+
+  collective_responsibility_clause:
+    values: [VISIBLE_DISTRIBUTION, REVOCABLE_ROTATION, EMERGENCY_SINGLE_BEARER, DECLARED_VACANCY]
+
+  identity_cohabitation_clause:
+    values: [PRIVATE_CASE_LICENSE, REVOCABLE_REGISTERED_AGREEMENT, AUDITABLE_PUBLIC_COHABITATION, NO_FORCED_CLASSIFICATION]
+
+  representation_right_clause:
+    values: [NO_PROXY_SPEECH, SCOPED_DELEGATION, JOINT_REPRESENTATION, ACCOUNTABLE_EMERGENCY_PROXY]
+
+  tax_burden_clause:
+    values: [ABILITY_BASED_COST, HISTORICAL_REPAIR, COMMON_FUND, TRANSPARENT_DEFICIT]
+
+  uncertainty_tolerance_clause:
+    values: [FRAGILE_COEXISTENCE, TIME_BOUND_NEGOTIATION, LABELED_PROCEDURAL_VERSION, REFUSE_FALSE_FINALITY]
+
+# -----------------------------------------------------------------------------
+# 新增状态定义
+# -----------------------------------------------------------------------------
+states:
+  - state_id: chapter.ch05.cross_witness_result
+    display_name: CH05 交叉见证责任结构
+    type: enum
+    enum: ch05_cross_witness_result
+    scope: campaign
+    default: null
+    owner: narrative_system
+    writes: [Chapter05.CrossWitnessConfirmed]
+    reads: [Chapter06.ChorusTemplateResolved, Chapter07.HearingResolved, Ending.InputBuilt]
+    irreversible: true
+    qa:
+      - "任一值均必须使 CH06 至少获得 3 名发言者和 1 个可用公共证词模板。"
+      - "不得把 SINGLE_BEARER 解释为单一真相。"
+
+  - state_id: chapter.ch05.record_boundary
+    display_name: CH05 见证档案边界
+    type: enum
+    enum: ch05_record_boundary
+    scope: campaign
+    default: null
+    owner: narrative_system
+    writes: [Chapter05.RecordBoundaryConfirmed]
+    reads: [Chapter06.WitnessRoleResolved, Chapter07.HearingResolved, Epilogue.Generated]
+    irreversible: true
+    qa:
+      - "DECLARED_BLANK 必须保留一条可理解的事实摘要，不能造成任务信息缺失。"
+
+  - state_id: chapter.ch06.public_testimony_mode
+    display_name: CH06 公共证词形式
+    type: enum
+    enum: ch06_public_testimony_mode
+    scope: campaign
+    default: null
+    owner: narrative_system
+    writes: [Chapter06.PublicTestimonyConfirmed]
+    reads: [World.OrderResolved, Chapter07.HearingResolved, Ending.InputBuilt, Epilogue.Generated]
+    irreversible: true
+    qa:
+      - "四种模式均允许进入 CH07。"
+      - "PLAYER_PROXY 必须生成至少一条代表责任日志和一名明确反对者，但不得损坏主线关系。"
+
+  - state_id: chapter.ch06.clearance_response
+    display_name: CH06 总清算临时处理
+    type: enum
+    enum: ch06_clearance_response
+    scope: campaign
+    default: null
+    owner: quest
+    writes: [Chapter06.ClearanceResponseConfirmed]
+    reads: [Chapter07.OpeningResolved, Ending.VariantResolved, Epilogue.Generated]
+    irreversible: true
+    qa:
+      - "任何处理都须让零号席位听证发生。"
+      - "CONDITIONAL_CLEARANCE 不得删除终章所需的核心证词。"
+
+  - state_id: chapter.ch07.linxun_relation_mode
+    display_name: 林珣零号席位解除形式
+    type: enum
+    enum: ch07_linxun_relation_mode
+    scope: campaign
+    default: null
+    owner: ending
+    writes: [Chapter07.LinxunWithdrawalResolved]
+    reads: [Epilogue.Generated]
+    irreversible: true
+    qa:
+      - "不得存在“林珣被玩家永久保留为零号席位”的状态。"
+      - "四种关系形式均需使林珣拥有退出或拒绝被占有的表达。"
+
+  - state_id: constitution.axes
+    display_name: 城市宪章九维条款
+    type: object
+    scope: campaign
+    owner: ending
+    replaces: "base registry generic constitution_axis_value scheme"
+    default:
+      private_memory: null
+      withdrawal_right: null
+      public_safety_limit: null
+      victim_priority: null
+      collective_responsibility: null
+      identity_cohabitation: null
+      representation_right: null
+      tax_burden: null
+      uncertainty_tolerance: null
+    object_schema:
+      private_memory: private_memory_clause
+      withdrawal_right: withdrawal_right_clause
+      public_safety_limit: public_safety_limit_clause
+      victim_priority: victim_priority_clause
+      collective_responsibility: collective_responsibility_clause
+      identity_cohabitation: identity_cohabitation_clause
+      representation_right: representation_right_clause
+      tax_burden: tax_burden_clause
+      uncertainty_tolerance: uncertainty_tolerance_clause
+    writes: [Ending.ConstitutionClauseConfirmed]
+    reads: [Ending.FirstCaseResolved, Ending.VariantResolved, Epilogue.Generated]
+    qa:
+      - "九个字段必须由玩家在 CH07 明确确认；系统不得从历史标签自动填充。"
+      - "每一轴缺少高表达力论据时，至少保留两个基础条款。"
+      - "结局解析只读取最终条款 ID，不读取已废弃的阵营分数。"
+
+# -----------------------------------------------------------------------------
+# 章节输入/输出契约
+# -----------------------------------------------------------------------------
+outcome_contracts:
+  CH05:
+    inputs:
+      required:
+        - chapter.ch03.return_policy
+        - chapter.ch04.substitution_policy
+        - chapter.ch04.non_substitutable
+      optional:
+        - chapter.ch03.stop_authority
+        - cohabitation.session_history
+        - chapter.ch01.carried_evidence
+    must_not_read:
+      - local.ch03.*
+      - local.ch04.*
+      - local.cohabitation.tension
+    guarantees:
+      - FACT_GATE_WAS_OPENED
+      - FACT_TWO_BODIES_HOLD_NONINTERCHANGEABLE_EXPERIENCE
+      - FACT_SYSTEM_ERASED_A_THIRD_REFUSING_WITNESS
+      - FACT_CITY_WIDE_REFUSAL_HAS_BEGUN
+    writes:
+      - chapter.ch05.cross_witness_result
+      - chapter.ch05.record_boundary
+      - constitution.evidence_tags
+    fallback:
+      - "任一 CH04 路线都在断潮闸汇合。"
+      - "记忆转接撤回时，档案与物件证据提供事实等价路径。"
+
+  CH06:
+    inputs:
+      required:
+        - chapter.ch02.decree
+        - chapter.ch03.return_policy
+        - chapter.ch04.substitution_policy
+        - chapter.ch05.cross_witness_result
+      optional:
+        - chapter.ch01.carried_evidence
+        - chapter.ch02.record_custodian
+        - chapter.ch03.supported_petitioner
+        - chapter.ch05.record_boundary
+    must_not_read:
+      - local.ch05.cross_checks
+      - local.ch05.transfer_terms
+    guarantees:
+      - FACT_CITY_WIDE_REFUSAL_HAS_BEGUN
+      - FACT_TOTAL_CLEARANCE_CANNOT_SOLVE_REPRESENTATION
+      - FACT_PUBLIC_TESTIMONY_REQUIRES_A_FORM_AND_A_WITHDRAWAL_RULE
+      - FACT_ZERO_SEAT_HAS_CALLED_A_CONSTITUTION_HEARING
+    writes:
+      - chapter.ch06.public_testimony_mode
+      - chapter.ch06.clearance_response
+      - constitution.evidence_tags
+    fallback:
+      - "任何历史路线都至少可用三名发言者完成合唱。"
+      - "任何合唱方式都能将听证通知送达 CH07。"
+
+  CH07:
+    inputs:
+      required:
+        - chapter.ch06.public_testimony_mode
+        - chapter.ch06.clearance_response
+        - constitution.evidence_tags
+      optional:
+        - chapter.ch01.compilation.framework
+        - chapter.ch02.decree
+        - chapter.ch03.identity_recognition
+        - chapter.ch03.return_policy
+        - chapter.ch04.substitution_policy
+        - chapter.ch05.cross_witness_result
+    must_not_read:
+      - local.ch06.chorus_order
+      - local.ch06.speaker_volume
+    guarantees:
+      - FACT_CITY_REQUIRES_A_RULE_FOR_MEMORY_AND_WITHDRAWAL
+      - FACT_EVERY_PUBLIC_RULE_HAS_A_COST_BEARER
+      - FACT_LINXUN_REJECTS_PERMANENT_ZERO_SEAT_STATUS
+      - FACT_PLAYER_HAS_EXPLICITLY_CONFIRMED_THE_CONSTITUTION
+    writes:
+      - constitution.axes
+      - chapter.ch07.linxun_relation_mode
+    fallback:
+      - "所有合法历史状态组合都至少提供每轴两条基础条款。"
+      - "论据不足只限制条款表述，不取消终局选择权。"
+
+  FIN:
+    inputs:
+      required:
+        - constitution.axes
+        - chapter.ch07.linxun_relation_mode
+      optional:
+        - chapter.ch06.clearance_response
+        - chapter.ch03.supported_petitioner
+        - memory.debts
+    guarantees:
+      - FACT_CONSTITUTION_HAS_BEEN_APPLIED_TO_A_CONCRETE_CASE
+      - FACT_LINXUN_IS_NO_LONGER_THE_PERMANENT_ZERO_SEAT
+    writes:
+      - ending.city_spine
+      - ending.first_case_resolution
+    fallback:
+      - "每种有效 constitution.axes 均能生成至少一种与闻霁个案相容的执行程序。"
+
+# -----------------------------------------------------------------------------
+# 论据生成规则：历史选择只写 evidence tag。
+# -----------------------------------------------------------------------------
+evidence_rules:
+  - when: "chapter.ch01.compilation.framework == RETURN_OWNER"
+    add: [PERSONAL_MEMORY_INVIOLABLE]
+  - when: "chapter.ch01.compilation.framework == PUBLIC_WITNESS"
+    add: [PUBLIC_WITNESS_REQUIRES_BOUNDARY]
+  - when: "chapter.ch01.compilation.framework == TEMPORARY_SEAL"
+    add: [DEFERRED_JUDGMENT_HAS_COST]
+  - when: "chapter.ch02.decree == PRIVATE_RETURN"
+    add: [ORIGINAL_HOLDER_CAN_REFUSE]
+  - when: "chapter.ch02.decree == COMMON_LICENSE"
+    add: [CONSENT_CAN_BE_WITHDRAWN]
+  - when: "chapter.ch02.decree == PUBLIC_EVIDENCE"
+    add: [COLLECTIVE_RESPONSIBILITY_VISIBLE]
+  - when: "chapter.ch03.identity_recognition == SINGLE_IDENTITY"
+    add: [BODY_CANNOT_BE_OVERRULED]
+  - when: "chapter.ch03.identity_recognition == COHABITED_IDENTITY"
+    add: [IDENTITY_CAN_BE_SHARED_WITH_LIMITS]
+  - when: "chapter.ch03.identity_recognition == DEFERRED_IDENTITY"
+    add: [UNFINISHED_IDENTITY_MAY_REMAIN_UNNAMED]
+  - when: "chapter.ch03.return_policy == SEALED_ARCHIVE"
+    add: [SAFETY_CANNOT_ERASE_TESTIMONY]
+  - when: "chapter.ch03.return_policy == LIMITED_COHABITATION"
+    add: [COHABITATION_REQUIRES_CONSENT]
+  - when: "chapter.ch03.return_policy == OPEN_CHANNEL"
+    add: [RETURNING_VOICE_HAS_PUBLIC_RIGHT]
+  - when: "chapter.ch04.substitution_policy == ASSUME_SEAT"
+    add: [RESPONSIBILITY_REQUIRES_A_BEARER]
+  - when: "chapter.ch04.substitution_policy == DISSOLVE_SYSTEM"
+    add: [INSTITUTION_CANNOT_COMPRESS_BLAME]
+  - when: "chapter.ch04.substitution_policy == REWRITE_AS_AGREEMENT"
+    add: [REVOCABLE_AGREEMENT_IS_PUBLIC_INFRA]
+  - when: "chapter.ch04.substitution_policy == LEAVE_UNNAMED"
+    add: [UNFINISHED_IDENTITY_MAY_REMAIN_UNNAMED]
+  - when: "chapter.ch05.cross_witness_result == DISTRIBUTED_DUTY"
+    add: [COLLECTIVE_RESPONSIBILITY_VISIBLE]
+  - when: "chapter.ch05.cross_witness_result == SINGLE_BEARER"
+    add: [RESPONSIBILITY_REQUIRES_A_BEARER]
+  - when: "chapter.ch05.cross_witness_result == CONDITIONAL_ROTATION"
+    add: [CONSENT_CAN_BE_WITHDRAWN]
+  - when: "chapter.ch05.cross_witness_result == OPEN_DUTY"
+    add: [UNFINISHED_IDENTITY_MAY_REMAIN_UNNAMED]
+  - when: "chapter.ch06.public_testimony_mode == INDIVIDUAL_NAMES"
+    add: [PERSONAL_MEMORY_INVIOLABLE]
+  - when: "chapter.ch06.public_testimony_mode == SHARED_TITLE"
+    add: [PUBLIC_WITNESS_REQUIRES_BOUNDARY]
+  - when: "chapter.ch06.public_testimony_mode == PLAYER_PROXY"
+    add: [REPRESENTATION_REQUIRES_ACCOUNTABILITY]
+  - when: "chapter.ch06.public_testimony_mode == OPEN_SILENCE"
+    add: [UNFINISHED_IDENTITY_MAY_REMAIN_UNNAMED]
+
+# -----------------------------------------------------------------------------
+# 终局解析：先条款，后关系，最后感知。
+# -----------------------------------------------------------------------------
+ending_resolver:
+  evaluation_order:
+    - constitution.axes
+    - chapter.ch07.linxun_relation_mode
+    - chapter.ch06.clearance_response
+    - chapter.ch03.supported_petitioner
+    - relationship.*.stance
+    - memory.debts
+  constraints:
+    - "不得以 constitution.evidence_tags 自动覆盖玩家已确认条款。"
+    - "不得以低 relationship stance 取消任何结局骨架。"
+    - "memory.debts 只影响声画、文本空缺和局部回忆，不影响结局制度。"
+  city_spine_rules:
+    WITNESS_CITY:
+      if_all:
+        - "collective_responsibility in [VISIBLE_DISTRIBUTION, REVOCABLE_ROTATION]"
+        - "representation_right in [SCOPED_DELEGATION, JOINT_REPRESENTATION, ACCOUNTABLE_EMERGENCY_PROXY]"
+      display: "见证者之城"
+    FRAGILE_COEXISTENCE:
+      if_all:
+        - "uncertainty_tolerance in [FRAGILE_COEXISTENCE, TIME_BOUND_NEGOTIATION, REFUSE_FALSE_FINALITY]"
+        - "identity_cohabitation in [REVOCABLE_REGISTERED_AGREEMENT, NO_FORCED_CLASSIFICATION]"
+      display: "低潮共存"
+    QUIET_BREAKWATER:
+      if_all:
+        - "public_safety_limit in [MINIMUM_RESTRAINT, REVIEWABLE_SEAL, TRANSPARENT_EMERGENCY]"
+        - "collective_responsibility == EMERGENCY_SINGLE_BEARER"
+      display: "安静的堤岸"
+    UNOWNED_TIDE:
+      if_all:
+        - "withdrawal_right == IMMEDIATE_WITHDRAWAL"
+        - "representation_right in [NO_PROXY_SPEECH, ACCOUNTABLE_EMERGENCY_PROXY]"
+      display: "无主的潮汐"
+    DECLARED_BLANK:
+      if_all:
+        - "private_memory == DECLARED_BLANK"
+        - "uncertainty_tolerance == REFUSE_FALSE_FINALITY"
+      display: "暂不命名"
+  tie_breaking:
+    - "若多个 city spine 同时匹配，选择与 CH06 public_testimony_mode 语义最接近者。"
+    - "若仍平手，以 player-visible constitution summary 选择第一个被确认的同类条款作为叙述骨架。"
+    - "任何 tie-breaking 不得改变 constitution.axes 的实际条款。"
+
+# -----------------------------------------------------------------------------
+# 最小 QA 回归集
+# -----------------------------------------------------------------------------
+qa_seed_runs:
+  - id: FIN-01
+    purpose: "最低探索、所有安全回退"
+    key_inputs:
+      ch04: DISSOLVE_SYSTEM
+      ch05: OPEN_DUTY
+      ch06: OPEN_SILENCE
+    assert:
+      - "可完成 CH07 的九轴确认。"
+      - "FIN 可执行闻霁个案。"
+      - "EP 可生成至少一个城市骨架与林珣关系画面。"
+
+  - id: FIN-02
+    purpose: "公共见证/共同责任路径"
+    key_inputs:
+      ch02: PUBLIC_EVIDENCE
+      ch03: LIMITED_COHABITATION
+      ch04: REWRITE_AS_AGREEMENT
+      ch05: DISTRIBUTED_DUTY
+      ch06: SHARED_TITLE
+    assert:
+      - "共同见证与可撤回条款均有高表达力版本。"
+      - "闻霁个案能采用共同审查程序。"
+
+  - id: FIN-03
+    purpose: "私人边界/立即撤回路径"
+    key_inputs:
+      ch01: RETURN_OWNER
+      ch02: PRIVATE_RETURN
+      ch03: SINGLE_IDENTITY
+      ch06: INDIVIDUAL_NAMES
+    assert:
+      - "私人记忆与立即撤回条款均可确认。"
+      - "终章不强制公开闻霁母亲姓名。"
+
+  - id: FIN-04
+    purpose: "紧急委托/单一承接的代价"
+    key_inputs:
+      ch04: ASSUME_SEAT
+      ch05: SINGLE_BEARER
+      ch06: EMERGENCY_DELEGATION
+    assert:
+      - "紧急承接存在，但同时显示复审与私人代价。"
+      - "林珣不能被永久维持为零号席位。"
+
+  - id: FIN-05
+    purpose: "可访问性与债务表现"
+    key_inputs:
+      memory_debt: NAMELESS
+      ch06: PLAYER_PROXY
+    assert:
+      - "完整字幕/视觉辅助开启后，所有核心事实仍可获得。"
+      - "PLAYER_PROXY 的代表责任可从日志中回溯。"
+
+quality_gates:
+  - "不存在未声明的 chapter.ch0x.* state_id。"
+  - "所有 evidence_rule 的条件引用已注册 state 与合法 enum 值。"
+  - "每个 CH05–FIN Outcome Contract 均有 core facts、campaign writes 与 fallback。"
+  - "每一种 ch06.public_testimony_mode × ch06.clearance_response 组合均可进入 CH07。"
+  - "每一种有效 constitution.axes 组合均可产生与闻霁个案相容的至少一种程序。"
+  - "所有 `memory.debts` 都有 accessibility_fallback_key，且不影响宪章条款可用性。"

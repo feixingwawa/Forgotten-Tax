@@ -1,0 +1,16 @@
+{
+  "$schema": "../schemas/resources.schema.json",
+
+  "preload_groups": [
+    "narrative_contracts"
+  ],
+
+  "groups": {
+    "default": [
+      "**"
+    ],
+    "narrative_contracts": [
+      "Data/state/**"
+    ]
+  }
+}
